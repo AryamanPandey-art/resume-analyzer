@@ -44,7 +44,7 @@ public class GeminiService {
     }
 
     private String generateContentWithRetry(String prompt) throws Exception {
-        int maxRetries = 4;
+        int maxRetries = 2;
         for (int i = 0; i < maxRetries; i++) {
             try {
                 return client.models.generateContent("gemini-2.5-flash", prompt, null).text();

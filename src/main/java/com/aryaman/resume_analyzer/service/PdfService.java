@@ -15,17 +15,17 @@ public class PdfService {
     }
 
     public ExtractedPdf extractData(MultipartFile file) throws Exception {
-        PDDocument document = Loader.loadPDF(file.getBytes());
-        PDFTextStripper pdfStripper = new PDFTextStripper();
+        try (PDDocument document = Loader.loadPDF(file.getBytes())) {
+            PDFTextStripper pdfStripper = new PDFTextStripper();
+            
+            String text = pdfStripper.getText(document);
+            int pageCount = document.getNumberOfPages();
+            
+            return ExtractedPdf.builder()
+                    .text(text)
+                    .pageCount(pageCount)
+                    .build();
+        }
         
-        String text = pdfStripper.getText(document);
-        int pageCount = document.getNumberOfPages();
-        
-        document.close();
-        
-        return ExtractedPdf.builder()
-                .text(text)
-                .pageCount(pageCount)
-                .build();
     }
 }

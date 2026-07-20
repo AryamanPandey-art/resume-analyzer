@@ -17,6 +17,7 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.util.*;
 import java.util.stream.Collectors;
+import java.util.concurrent.CompletableFuture;
 
 @RestController
 @CrossOrigin(origins = "http://localhost:5173")
@@ -94,13 +95,20 @@ public class ResumeComparisonController {
         System.out.println("[Compare Resumes] Request started.");
         try {
             long pdfStartTime = System.currentTimeMillis();
-            com.aryaman.resume_analyzer.dto.ExtractedPdf extractedA = pdfService.extractData(fileA);
-            com.aryaman.resume_analyzer.dto.ExtractedPdf extractedB = pdfService.extractData(fileB);
-            
-            String jdText = (jobDescriptionText != null) ? jobDescriptionText : "";
-            if (fileJD != null && !fileJD.isEmpty()) {
-                jdText += "\n" + pdfService.extractText(fileJD);
-            }
+            CompletableFuture<com.aryaman.resume_analyzer.dto.ExtractedPdf> extractAFuture = CompletableFuture.supplyAsync(() -> { try { return pdfService.extractData(fileA); } catch(Exception e) { throw new RuntimeException(e); } });
+            CompletableFuture<com.aryaman.resume_analyzer.dto.ExtractedPdf> extractBFuture = CompletableFuture.supplyAsync(() -> { try { return pdfService.extractData(fileB); } catch(Exception e) { throw new RuntimeException(e); } });
+            CompletableFuture<String> extractJdFuture = CompletableFuture.supplyAsync(() -> {
+                try {
+                    String jdTextLocal = (jobDescriptionText != null) ? jobDescriptionText : "";
+                    if (fileJD != null && !fileJD.isEmpty()) jdTextLocal += "\n" + pdfService.extractText(fileJD);
+                    return jdTextLocal;
+                } catch(Exception e) { throw new RuntimeException(e); }
+            });
+
+            CompletableFuture.allOf(extractAFuture, extractBFuture, extractJdFuture).join();
+            com.aryaman.resume_analyzer.dto.ExtractedPdf extractedA = extractAFuture.get();
+            com.aryaman.resume_analyzer.dto.ExtractedPdf extractedB = extractBFuture.get();
+            String jdText = extractJdFuture.get();
             
             String textA = extractedA.getText();
             String textB = extractedB.getText();
@@ -109,8 +117,13 @@ public class ResumeComparisonController {
             System.out.println("[Compare Resumes] PDF extraction completed in " + (System.currentTimeMillis() - pdfStartTime) + " ms.");
 
             long atsStartTime = System.currentTimeMillis();
-            ATSResponseDTO analysisA = analyzeText(textA, extractedA.getPageCount(), jdText);
-            ATSResponseDTO analysisB = analyzeText(textB, extractedB.getPageCount(), jdText);
+            CompletableFuture<ATSResponseDTO> analysisAFuture = CompletableFuture.supplyAsync(() -> analyzeText(textA, extractedA.getPageCount(), jdText));
+            CompletableFuture<ATSResponseDTO> analysisBFuture = CompletableFuture.supplyAsync(() -> analyzeText(textB, extractedB.getPageCount(), jdText));
+            CompletableFuture<String> geminiFuture = CompletableFuture.supplyAsync(() -> geminiService.compareResumesJson(textA, textB, jdText));
+
+            CompletableFuture.allOf(analysisAFuture, analysisBFuture, geminiFuture).join();
+            ATSResponseDTO analysisA = analysisAFuture.get();
+            ATSResponseDTO analysisB = analysisBFuture.get();
             System.out.println("[Compare Resumes] ATS analysis and Keyword matching completed in " + (System.currentTimeMillis() - atsStartTime) + " ms.");
 
             // Determine winners
@@ -122,7 +135,7 @@ public class ResumeComparisonController {
             winners.put("sectionsScore", getWinner(nameA, analysisA.getSectionsScore(), nameB, analysisB.getSectionsScore()));
 
             long geminiStartTime = System.currentTimeMillis();
-            String summaryJson = geminiService.compareResumesJson(textA, textB, jdText);
+            String summaryJson = geminiFuture.get();
             System.out.println("[Compare Resumes] Gemini evaluation completed in " + (System.currentTimeMillis() - geminiStartTime) + " ms.");
             
             Map<String, Object> geminiData = new HashMap<>();
@@ -209,6 +222,7 @@ public class ResumeComparisonController {
             List<Map<String, Object>> ranks = jdFiles.parallelStream().map(jdFile -> {
                 try {
                     long threadStartTime = System.currentTimeMillis();
+                    String jdName = jdFile.getOriginalFilename().replace(".pdf", "");
                     String jdText = pdfService.extractText(jdFile);
                     long atsStartTime = System.currentTimeMillis();
                     ATSResponseDTO analysis = analyzeText(resumeText, extractedResume.getPageCount(), jdText);

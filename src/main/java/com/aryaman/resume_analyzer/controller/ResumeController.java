@@ -18,6 +18,7 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
 import java.util.stream.Collectors;
+import java.util.concurrent.CompletableFuture;
 
 @RestController
 @CrossOrigin(origins = "http://localhost:5173")
@@ -62,39 +63,23 @@ public class ResumeController {
         String resumeText = extractedPdf.getText();
         int pageCount = extractedPdf.getPageCount();
 
-        List<String> foundSkills =
-                resumeService.extractSkills(
-                        resumeText);
+        CompletableFuture<com.aryaman.resume_analyzer.dto.FormattingAnalysisDTO> formattingFuture = 
+            CompletableFuture.supplyAsync(() -> resumeService.analyzeFormatting(resumeText, pageCount));
 
-        List<String> detectedSections =
-                resumeService.detectSections(
-                        resumeText);
+        List<String> foundSkills = resumeService.extractSkills(resumeText);
+        List<String> detectedSections = resumeService.detectSections(resumeText);
 
-        int atsScore =
-                resumeService.calculateATSScore(
-                        foundSkills,
-                        List.of(),
-                        resumeText);
-
-        int skillsScore =
-                resumeService.calculateGeneralATSScore(
-                        foundSkills);
-
-        int projectsScore =
-                resumeService.calculateProjectScore(
-                        resumeText);
-
-        com.aryaman.resume_analyzer.dto.FormattingAnalysisDTO formattingAnalysis =
-                resumeService.analyzeFormatting(resumeText, pageCount);
-        int sectionsScore = formattingAnalysis.getFormattingScore();
+        int atsScore = resumeService.calculateATSScore(foundSkills, List.of(), resumeText);
+        int skillsScore = resumeService.calculateGeneralATSScore(foundSkills);
+        int projectsScore = resumeService.calculateProjectScore(resumeText);
 
         int keywordsScore = 100;
-
-        String strength =
-                resumeService.calculateStrength(
-                        atsScore);
-                        
+        String strength = resumeService.calculateStrength(atsScore);
         String title = file.getOriginalFilename() != null ? file.getOriginalFilename().replace(".pdf", "") + " Audit" : "Resume Audit";
+
+        // Wait for Gemini API response
+        com.aryaman.resume_analyzer.dto.FormattingAnalysisDTO formattingAnalysis = formattingFuture.join();
+        int sectionsScore = formattingAnalysis.getFormattingScore();
 
         // Save completed analysis automatically
         ResumeAnalysis analysis = ResumeAnalysis.builder()
@@ -157,53 +142,24 @@ public class ResumeController {
     public ATSResponseDTO analyzeResume(
             @RequestBody ResumeRequestDTO request) {
 
-        List<String> resumeSkills =
-                resumeService.extractSkills(
-                        request.getResumeText());
-
-        List<String> jobSkills =
-                resumeService.extractSkillsFromJobDescription(
-                        request.getJobDescription());
-
-        List<String> missingSkills =
-                resumeService.getMissingSkills(
-                        resumeSkills,
-                        jobSkills);
-
-        List<String> detectedSections =
-                resumeService.detectSections(
-                        request.getResumeText());
-
-        int atsScore =
-                resumeService.calculateATSScore(
-                        resumeSkills,
-                        jobSkills,
-                        request.getResumeText());
-
-        int matchScore =
-                resumeService.calculateMatchScore(
-                        resumeSkills,
-                        jobSkills);
-
-        int skillsScore =
-                matchScore;
-
-        int projectsScore =
-                resumeService.calculateProjectScore(
-                        request.getResumeText());
-
-        // For string-only requests, we approximate page count based on character length (avg 3500 chars/page)
         int estimatedPageCount = Math.max(1, request.getResumeText().length() / 3500);
-        com.aryaman.resume_analyzer.dto.FormattingAnalysisDTO formattingAnalysis =
-                resumeService.analyzeFormatting(request.getResumeText(), estimatedPageCount);
+        CompletableFuture<com.aryaman.resume_analyzer.dto.FormattingAnalysisDTO> formattingFuture = 
+            CompletableFuture.supplyAsync(() -> resumeService.analyzeFormatting(request.getResumeText(), estimatedPageCount));
+
+        List<String> resumeSkills = resumeService.extractSkills(request.getResumeText());
+        List<String> jobSkills = resumeService.extractSkillsFromJobDescription(request.getJobDescription());
+        List<String> missingSkills = resumeService.getMissingSkills(resumeSkills, jobSkills);
+        List<String> detectedSections = resumeService.detectSections(request.getResumeText());
+
+        int atsScore = resumeService.calculateATSScore(resumeSkills, jobSkills, request.getResumeText());
+        int matchScore = resumeService.calculateMatchScore(resumeSkills, jobSkills);
+        int skillsScore = matchScore;
+        int projectsScore = resumeService.calculateProjectScore(request.getResumeText());
+        int keywordsScore = matchScore;
+        String strength = resumeService.calculateStrength(atsScore);
+
+        com.aryaman.resume_analyzer.dto.FormattingAnalysisDTO formattingAnalysis = formattingFuture.join();
         int sectionsScore = formattingAnalysis.getFormattingScore();
-
-        int keywordsScore =
-                matchScore;
-
-        String strength =
-                resumeService.calculateStrength(
-                        atsScore);
 
         // Persistent JobDescription Entity
         JobDescription jobDescription = JobDescription.builder()
