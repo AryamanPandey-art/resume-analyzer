@@ -7,7 +7,7 @@ import com.aryaman.resume_analyzer.entity.ResumeAnalysis;
 import com.aryaman.resume_analyzer.entity.User;
 import com.aryaman.resume_analyzer.repository.ResumeAnalysisRepository;
 import com.aryaman.resume_analyzer.repository.UserRepository;
-import com.aryaman.resume_analyzer.service.GeminiService;
+import com.aryaman.resume_analyzer.service.AIService;
 import com.aryaman.resume_analyzer.service.PdfService;
 import com.aryaman.resume_analyzer.service.ResumeService;
 import org.springframework.http.HttpStatus;
@@ -27,20 +27,20 @@ public class ResumeController {
 
     private final ResumeService resumeService;
     private final PdfService pdfService;
-    private final GeminiService geminiService;
+    private final AIService aiService;
     private final UserRepository userRepository;
     private final ResumeAnalysisRepository resumeAnalysisRepository;
 
     public ResumeController(
             ResumeService resumeService,
             PdfService pdfService,
-            GeminiService geminiService,
+            AIService aiService,
             UserRepository userRepository,
             ResumeAnalysisRepository resumeAnalysisRepository) {
 
         this.resumeService = resumeService;
         this.pdfService = pdfService;
-        this.geminiService = geminiService;
+        this.aiService = aiService;
         this.userRepository = userRepository;
         this.resumeAnalysisRepository = resumeAnalysisRepository;
     }
@@ -61,9 +61,15 @@ public class ResumeController {
 
         com.aryaman.resume_analyzer.dto.ExtractedPdf extractedPdf = pdfService.extractData(file);
         String resumeText = extractedPdf.getText();
+        if (resumeText == null || resumeText.trim().length() < 20) {
+            throw new org.springframework.web.server.ResponseStatusException(
+                HttpStatus.BAD_REQUEST,
+                "We couldn't extract readable text from this PDF. Please upload a text-based PDF."
+            );
+        }
         int pageCount = extractedPdf.getPageCount();
 
-        CompletableFuture<com.aryaman.resume_analyzer.dto.FormattingAnalysisDTO> formattingFuture = 
+        CompletableFuture<com.aryaman.resume_analyzer.dto.FormattingAnalysisDTO> formattingFuture =
             CompletableFuture.supplyAsync(() -> resumeService.analyzeFormatting(resumeText, pageCount));
 
         List<String> foundSkills = resumeService.extractSkills(resumeText);
@@ -143,7 +149,7 @@ public class ResumeController {
             @RequestBody ResumeRequestDTO request) {
 
         int estimatedPageCount = Math.max(1, request.getResumeText().length() / 3500);
-        CompletableFuture<com.aryaman.resume_analyzer.dto.FormattingAnalysisDTO> formattingFuture = 
+        CompletableFuture<com.aryaman.resume_analyzer.dto.FormattingAnalysisDTO> formattingFuture =
             CompletableFuture.supplyAsync(() -> resumeService.analyzeFormatting(request.getResumeText(), estimatedPageCount));
 
         List<String> resumeSkills = resumeService.extractSkills(request.getResumeText());
@@ -227,8 +233,11 @@ public class ResumeController {
             @RequestBody ResumeRequestDTO request) {
 
         try {
-            String feedback = geminiService.generateFeedback(request.getResumeText());
-            
+            if (request == null || request.getResumeText() == null || request.getResumeText().trim().length() < 20) {
+                return "We couldn't extract readable text from this PDF. Please upload a text-based PDF.";
+            }
+            String feedback = aiService.generateFeedback(request.getResumeText());
+
             // Link feedback to the most recent analysis automatically
             User user = getCurrentUser();
             List<ResumeAnalysis> analyses;
@@ -298,12 +307,12 @@ public class ResumeController {
                         jdText = a.getJobDescription().getText();
                     }
                     resumeService.populateUpgradedStats(dto, a.getResumeText(), jdText);
-                    
+
                     dto.setTitle(a.getTitle() != null ? a.getTitle() : "Audit #" + a.getId());
                     if (a.getCreatedAt() != null) {
                         dto.setCreatedAt(a.getCreatedAt().toString());
                     }
-                    
+
                     return dto;
                 })
                 .collect(Collectors.toList());

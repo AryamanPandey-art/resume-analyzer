@@ -15,14 +15,14 @@ import java.util.Map;
 @Service
 public class ResumeService {
 
-    private final GeminiService geminiService;
+    private final AIService aiService;
     private final ObjectMapper objectMapper = new ObjectMapper();
 
     private final Map<String, Integer> skillsDatabase =
             new LinkedHashMap<>();
 
-    public ResumeService(@Lazy GeminiService geminiService) {
-        this.geminiService = geminiService;
+    public ResumeService(@Lazy AIService aiService) {
+        this.aiService = aiService;
 
         skillsDatabase.put("Java", 8);
         skillsDatabase.put("Python", 8);
@@ -239,22 +239,22 @@ public class ResumeService {
     public FormattingAnalysisDTO analyzeFormatting(String text, int pageCount) {
         if (text == null) text = "";
 
-        String json = geminiService.analyzeFormattingJson(text);
-        
+        String json = aiService.analyzeFormattingJson(text);
+
         try {
             FormattingAnalysisDTO dto = objectMapper.readValue(json, FormattingAnalysisDTO.class);
             dto.setPageCount(pageCount);
-            
+
             System.out.println("========== DTO MAPPING (FORMATTING) ==========");
             System.out.println(dto);
             System.out.println("==============================================");
-            
+
             // If the model returned default empty values for everything, trigger fallback
-            if (!dto.isLogicalSectionOrder() && !dto.isAdequateSpacing() && !dto.isConsistentMargins() 
+            if (!dto.isLogicalSectionOrder() && !dto.isAdequateSpacing() && !dto.isConsistentMargins()
                 && !dto.isClearHeadings() && !dto.isConsistentBullets() && !dto.isStandardFonts()) {
                 throw new Exception("Gemini returned empty/default formatting object, triggering fallback logic.");
             }
-            
+
             // Explicitly calculate score based on AI diagnostics to prevent 0% bugs
             int calculatedScore = 0;
             if (dto.isLogicalSectionOrder()) calculatedScore += 20;
@@ -265,27 +265,27 @@ public class ResumeService {
             if (dto.isStandardFonts()) calculatedScore += 10;
             if (dto.isContainsHyperlinks()) calculatedScore += 5;
             if (dto.isAtsCompatibleLayout()) calculatedScore += 15;
-            
+
             dto.setFormattingScore(Math.min(100, Math.max(0, calculatedScore)));
-            
+
             return dto;
         } catch (Exception e) {
             // Fallback to basic heuristics if JSON parsing fails
             boolean hasEducation = text.toLowerCase().contains("education");
             boolean hasExperience = text.toLowerCase().contains("experience");
             boolean hasSkills = text.toLowerCase().contains("skills");
-            
+
             boolean logicalSectionOrder = hasEducation && hasExperience && hasSkills;
             boolean containsHyperlinks = text.contains("http://") || text.contains("https://") || text.contains("www.");
-            
-            boolean adequateSpacing = !text.contains("  \n  \n  \n"); 
+
+            boolean adequateSpacing = !text.contains("  \n  \n  \n");
             boolean consistentBullets = text.contains("•") || text.contains("- ");
-            boolean standardFonts = true; 
+            boolean standardFonts = true;
             boolean clearHeadings = hasEducation && hasExperience;
-            boolean consistentMargins = true; 
-            
+            boolean consistentMargins = true;
+
             boolean atsCompatibleLayout = (pageCount > 0 && pageCount <= 3);
-            
+
             int formattingScore = 0;
             if (logicalSectionOrder) formattingScore += 20;
             if (adequateSpacing) formattingScore += 15;
@@ -295,7 +295,7 @@ public class ResumeService {
             if (standardFonts) formattingScore += 10;
             if (containsHyperlinks) formattingScore += 5;
             if (atsCompatibleLayout) formattingScore += 15;
-            
+
             formattingScore = Math.min(100, formattingScore);
 
             return FormattingAnalysisDTO.builder()
@@ -507,7 +507,7 @@ public class ResumeService {
     public void populateUpgradedStats(ATSResponseDTO dto, String resumeText, String jobDescription) {
         if (dto == null) return;
         String text = resumeText != null ? resumeText : "";
-        
+
         // 1. Word count
         String[] words = text.trim().split("\\s+");
         int wordCount = text.trim().isEmpty() ? 0 : words.length;

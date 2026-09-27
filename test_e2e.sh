@@ -1,8 +1,8 @@
 #!/bin/bash
-RESUME_1="/Users/Yurirain/Downloads/Vedaang_Pratap_Singh_Resume.pdf"
-RESUME_2="/Users/Yurirain/Downloads/Mayank Resume.pdf"
-JD_1="/Users/Yurirain/Downloads/Resume (7).pdf"
-JD_2="/Users/Yurirain/Downloads/Aryaman_Pandey_ATS_Resume_2026.pdf"
+RESUME_1="sample data/resumes/Vedaang_Pratap_Singh_Resume.pdf"
+RESUME_2="sample data/resumes/Maitri_Tyagi_Resume_Crowded.pdf"
+JD_1="sample data/Job Descriptions/Job_Description_Google.pdf"
+JD_2="sample data/Job Descriptions/Job_Description_Amazon.pdf"
 
 echo "=== 1. Single Resume Analysis ==="
 curl -s -X POST -F "file=@\"$RESUME_1\"" -F "jobDescription=Software Engineer role" http://localhost:8080/api/resume/upload | head -c 500

@@ -4,6 +4,28 @@ target/
 !**/src/main/**/target/
 !**/src/test/**/target/
 
+### Secrets & Local Environment ###
+.env
+.env.*
+!.env.example
+
+### Logs & Temp Test Files ###
+*.log
+startup.log
+/*.pdf
+/*.txt
+!sample data/**
+
+### IDE & OS Artifacts ###
+.DS_Store
+*.DS_Store
+.idea
+*.iws
+*.iml
+*.ipr
+.vscode/
+*.code-workspace
+
 ### STS ###
 .apt_generated
 .classpath
@@ -13,13 +35,7 @@ target/
 .springBeans
 .sts4-cache
 
-### IntelliJ IDEA ###
-.idea
-*.iws
-*.iml
-*.ipr
-
-### NetBeans ###
+### NetBeans & Build ###
 /nbproject/private/
 /nbbuild/
 /dist/
@@ -29,5 +45,8 @@ build/
 !**/src/main/**/build/
 !**/src/test/**/build/
 
-### VS Code ###
-.vscode/
+### Frontend Node Dependencies & Builds ###
+node_modules/
+frontend/node_modules/
+frontend/dist/
+frontend/dist-ssr/

@@ -1,242 +1,223 @@
-# AI Resume Analyzer & ATS Optimization Platform
+# AI Resume Analyzer & ATS Optimizer
 
-An enterprise-grade full-stack platform designed to analyze professional resumes against job descriptions, calculate ATS scores, generate AI-driven feedback using Google Gemini, extract skills, highlight missing gaps, and persist user analysis histories.
-
----
-
-## 1. Project Folder Structure
-
-### Backend (Java / Spring Boot)
-```text
-resume-analyzer/
-├── Dockerfile                  # Multi-stage JVM runtime container
-├── docker-compose.yml          # Tri-service architecture orchestrator
-├── pom.xml                     # Maven project specification
-├── src/
-│   ├── main/
-│   │   ├── java/com/aryaman/resume_analyzer/
-│   │   │   ├── ResumeAnalyzerApplication.java   # Application bootstrapper
-│   │   │   ├── controller/
-│   │   │   │   ├── AuthController.java          # JWT register & login API
-│   │   │   │   └── ResumeController.java        # PDF extraction & parsing API
-│   │   │   ├── dto/
-│   │   │   │   ├── ATSResponseDTO.java          # Analysis results payload
-│   │   │   │   ├── AuthResponseDTO.java         # Auth success payload
-│   │   │   │   ├── LoginRequestDTO.java
-│   │   │   │   ├── RegisterRequestDTO.java
-│   │   │   │   └── ResumeRequestDTO.java
-│   │   │   ├── entity/
-│   │   │   │   ├── User.java                    # JPA Security credential schema
-│   │   │   │   ├── JobDescription.java          # JPA Job description schema
-│   │   │   │   └── ResumeAnalysis.java          # JPA ATS report schema
-│   │   │   ├── repository/
-│   │   │   │   ├── UserRepository.java
-│   │   │   │   ├── JobDescriptionRepository.java
-│   │   │   │   └── ResumeAnalysisRepository.java
-│   │   │   ├── security/
-│   │   │   │   ├── SecurityConfig.java          # Filter chains & providers config
-│   │   │   │   ├── JwtService.java              # HMAC-SHA256 encoder
-│   │   │   │   ├── JwtAuthenticationFilter.java # Security headers validation
-│   │   │   │   └── CustomUserDetailsService.java
-│   │   │   └── service/
-│   │   │       ├── GeminiService.java           # LLM API orchestrator
-│   │   │       ├── PdfService.java              # PDFBox extractor
-│   │   │       └── ResumeService.java           # Competencies dictionary lookup
-│   │   └── resources/
-│   │       └── application.properties           # Env configuration
-│   └── test/
-│       └── java/...                             # H2 integration unit tests
-```
-
-### Frontend (React / Vite)
-```text
-resume-analyzer-frontend/
-├── Dockerfile                  # Multi-stage Node & Nginx builder
-├── package.json                # Project dependencies
-├── vite.config.js
-├── src/
-│   ├── App.jsx                 # Entry router, auth state & layout coordinator
-│   ├── index.css
-│   ├── App.css                 # Premium dark-theme variables & styling classes
-│   ├── main.jsx
-│   ├── components/
-│   │   ├── Login.jsx           # Sign in interface
-│   │   ├── Register.jsx        # Account creation interface
-│   │   ├── SavedAnalysisHistory.jsx # History loader sidebar
-│   │   ├── ResumeUpload.jsx    # File parser
-│   │   ├── JobUpload.jsx       # Requirements parser
-│   │   ├── ActionButtons.jsx
-│   │   ├── AnalysisResults.jsx # Score gauges & breakdown charts
-│   │   ├── SkillsSection.jsx   # Match skills grid & roadmaps
-│   │   └── AIFeedback.jsx      # Gemini reports renderer
-│   └── utils/
-│       ├── scoring.js          # Client math weights
-│       ├── textHelpers.js      # Competency cleanups
-│       └── pdf/
-│           └── downloadAtsReportPdf.js # jsPDF exporter
-```
+An enterprise-grade, full-stack application for automated resume parsing, ATS (Applicant Tracking System) scoring, candidate-to-job-description matching, recruiter pool analytics, entity knowledge graph visualizer, and AI recruiter feedback. It features a provider-agnostic AI abstraction layer supporting both Google Gemini and Groq (Llama-3.3-70B).
 
 ---
 
-## 2. Technology Stack
+## Key Workflows & Features
 
-- **Frontend**: React 19 (Vite), Axios, jsPDF, Vanilla CSS (Premium Glassmorphic SaaS design system).
-- **Backend**: Java 21, Spring Boot, Spring Security (JWT, BCrypt encryption), Spring Data JPA, Hibernate, Apache PDFBox (extraction).
-- **AI Engine**: Google Gemini API.
-- **Database**: MySQL (Production), H2 In-Memory (Test profiles).
-- **Orchestration**: Docker, Docker Compose, Nginx.
+### Candidate Mode
+- **Resume Parsing & Metric Extraction**: Extracts contact details, character/word count, structural section detection, and candidate skills using Apache PDFBox.
+- **ATS & Formatting Scoring**: Multi-component deterministic ATS scoring pipeline (Skills, Experience, Projects, Education, Formatting, Keyword Density, Action Verbs, Completeness).
+- **Explainable ATS Analysis**: Breakdown of ATS scoring categories, strengths, weaknesses, and top improvement recommendations with estimated score gains. Supports PDF JD files and pasted raw JD text.
+- **AI Recruiter Feedback**: Tailored LLM-generated feedback including executive summary, line-by-line fixes, and keyword optimization.
+
+### Recruiter Mode
+- **Candidate Pool Analytics**: Batch resume ingestion with deduplication, pool metrics (Total candidates, Mean/Median/Highest/Lowest ATS, Standard Deviation), skill distribution formatting (`Skill — N candidates`), and missing tech identification.
+- **Requisition / Multi-JD Matching**: Ranks multiple candidate resumes against target job description requisitions.
+- **Hiring Leaderboard**: Ranks batch candidates by ATS match, role fit, and company alignment.
+- **Recruiter Analytics & Insights**: Renders candidate readiness distributions, hiring verdicts, domain readiness, and simulated ATS impact deltas.
+- **Entity Knowledge Graph**: Visualizes candidate entities (skills, experience, projects, education) in an interactive node-edge graph with node inspector, graph traversal queries, and controls.
 
 ---
 
-## 3. System Architecture Diagram
+## System Architecture
 
 ```mermaid
 graph TD
-    subgraph Frontend [React Web Client]
-        UI[Glassmorphic Views] --> Auth[Login / Register Pages]
-        UI --> Dash[ATS Dashboard]
-        Dash --> Hist[Saved History Sidebar]
-        Dash --> Extr[PDFBox Client Upload]
+    subgraph Client [React SPA Frontend]
+        Vite[Vite Dev Server :5173] --> App[App Container & Navigation]
+        App --> Auth[Auth Component]
+        App --> CandidateView[Candidate Mode Workflows]
+        App --> RecruiterView[Recruiter Mode Workflows]
+        RecruiterView --> Graph[Entity Knowledge Graph]
+        CandidateView --> ExplainableATS[Explainable ATS Audit]
     end
 
-    subgraph Gateway [Security & Routing]
-        AuthFilter[JwtAuthenticationFilter] --> Provider[DaoAuthenticationProvider]
+    subgraph Server [Spring Boot REST API]
+        Security[Spring Security & JWT Filter] --> Controllers[REST Controllers :8080]
+        Controllers --> Pipeline[Resume Analysis Pipeline V2]
+        Pipeline --> ATSAggregator[ATS Aggregator Engine]
+        Pipeline --> PdfService[Apache PDFBox Parser]
+        Pipeline --> KnowledgeGraph[Knowledge Graph Service]
+        Controllers --> AIServiceInterface[AIService Abstraction]
     end
 
-    subgraph Services [Spring Boot Application]
-        RC[ResumeController] --> RS[ResumeService]
-        RC --> PS[PdfService]
-        RC --> GS[GeminiService]
-        AC[AuthController] --> US[CustomUserDetailsService]
+    subgraph Database [JPA Persistence Layer]
+        MySQL[(MySQL Production DB)]
+        H2[(H2 Test DB)]
     end
 
-    subgraph Persistence [Database Engine]
-        DB[(MySQL Server)]
+    subgraph AIProviders [AI Engine Integration]
+        AIServiceInterface --> Gemini[GeminiService Client]
+        AIServiceInterface --> Groq[GroqService Client]
     end
 
-    subgraph External [AI Orchestration]
-        Gemini[Google Gemini API]
-    end
+    App -- Axios HTTP Proxy /api --> Security
+    Pipeline & Security --> MySQL
+    Gemini -- REST API --> GeminiAPI[Google Gemini Flash API]
+    Groq -- REST API --> GroqAPI[Llama 3.3 70B REST API]
+```
 
-    UI -- HTTP/Axios with Bearer Token --> AuthFilter
-    RS & AC --> DB
-    GS --> Gemini
+### AI Provider Abstraction Layer
+
+The application utilizes a clean provider-agnostic interface pattern:
+
+```
+       [RestController / ResumeService]
+                      |
+                      v
+                 «interface»
+                 AIService
+                /         \
+               /           \
+      GeminiService      GroqService
+   (Google Gemini SDK)   (Groq REST API)
+```
+
+Toggling `ai.provider` in `application.properties` (or environment variables):
+* **`ai.provider=groq`**: Bootstraps high-throughput Llama-3.3-70B model via Groq API (default, recommended).
+* **`ai.provider=gemini`**: Bootstraps Google Gemini Flash API.
+
+---
+
+## Tech Stack
+
+### Frontend
+- **Framework**: React 19, Vite
+- **UI & Visualization**: Recharts (Analytics & Charts), Lucide-React (Icons), Vanilla CSS (Glassmorphism design system)
+- **HTTP Client**: Axios (configured with Vite `/api` reverse proxy)
+- **Exporting**: jsPDF, jsPDF-AutoTable
+
+### Backend
+- **Framework**: Java 26 / OpenJDK, Spring Boot 3.4
+- **Security**: Spring Security (Stateless JWT Authentication, BCrypt Password Encoding)
+- **PDF Extraction**: Apache PDFBox 3.x
+- **Persistence**: Spring Data JPA / Hibernate
+
+### Database & Storage
+- **Production Database**: MySQL 8.0
+- **Test Database**: H2 In-Memory Database
+
+---
+
+## Project Structure
+
+```
+resume-analyzer/
+├── src/main/java/com/aryaman/resume_analyzer/
+│   ├── controller/               # V1 REST Controllers (Auth, Single & Pair Analysis)
+│   ├── security/                 # JWT Authentication & Security Configuration
+│   ├── service/                  # PDF Extraction, AI Abstraction, Gemini & Groq Services
+│   └── v2/                       # V2 Architecture
+│       ├── analytics/            # Recruitment Analytics Engine
+│       ├── ats/                  # Modular Component ATS Scorers & Explanation Engine
+│       ├── controller/           # V2 Endpoints (Explainable ATS, Analytics, Graph)
+│       ├── dto/                  # Data Transfer Objects
+│       ├── graph/                # Entity Knowledge Graph Service
+│       ├── insights/             # Recruiter Insights & Hiring Recommendation Engines
+│       ├── parser/               # Structured Resume Parser
+│       └── pipeline/             # Resume Analysis Execution Pipeline
+├── src/main/resources/
+│   └── application.properties    # Spring Boot Configuration
+├── src/test/java/                # Backend Unit & Integration Tests (18 test cases)
+├── frontend/                     # React Single-Page Application
+│   ├── src/
+│   │   ├── components/           # UI Views (Candidate, Recruiter, Graph, Charts)
+│   │   ├── context/              # Auth Context Provider
+│   │   └── App.jsx               # Application Entrypoint & Layout Container
+│   ├── package.json
+│   └── vite.config.js            # Vite Dev Server configuration with /api proxy
+├── .env.example                  # Environment template
+├── pom.xml                       # Maven Build Configuration
+└── README.md
 ```
 
 ---
 
-## 4. Database Relational Schema
+## Local Development & Setup
 
-```text
-  +-------------------+        1         *  +--------------------+
-  |      USERS        |--------------------->|  RESUME_ANALYSES   |
-  +-------------------+                     +--------------------+
-  | id (PK)           |                     | id (PK)            |
-  | username (UNIQUE) |                     | user_id (FK)       |
-  | email (UNIQUE)    |                     | job_id (FK, O2O)   |
-  | password          |                     | ats_score          |
-  | created_at        |                     | match_score        |
-  +-------------------+                     | skills_score       |
-                                            | projects_score     |
-                                            | sections_score     |
-                                            | keywords_score     |
-  +-------------------+                     | feedback (TEXT)    |
-  |  JOB_DESCRIPTIONS |                     | resume_text (TEXT) |
-  +-------------------+                     | strength           |
-  | id (PK)           |                     | created_at         |
-  | text (TEXT)       |                     +--------------------+
-  +-------------------+                               | *
-                                                      |
-                                                      v
-                                            +--------------------+
-                                            |  ANALYSIS_SKILLS   |
-                                            +--------------------+
-                                            | analysis_id (FK)   |
-                                            | skill_name         |
-                                            | list_type (enum)   |
-                                            +--------------------+
-```
+### Prerequisites
+- **Java**: JDK 21+ or OpenJDK 26
+- **Node.js**: Node 18+ and npm
+- **Database**: MySQL Server running on `localhost:3306`
 
----
+### 1. Configure Environment Variables
+Copy `.env.example` to `.env` in the root directory and configure your API keys and credentials:
 
-## 5. REST API Documentation
-
-### Authentication Endpoints
-- **`POST /api/auth/register`**
-  - **Body**: `{"username": "user", "email": "user@test.com", "password": "password"}`
-  - **Returns**: `{"token": "JWT_TOKEN", "username": "user", "email": "user@test.com"}`
-- **`POST /api/auth/login`**
-  - **Body**: `{"username": "user", "password": "password"}`
-  - **Returns**: `{"token": "JWT_TOKEN", "username": "user", "email": "user@test.com"}`
-
-### Resume Core Analyzer
-- **`POST /api/resume/upload`** (Public or Authenticated)
-  - **Multipart File Param**: `file` (PDF)
-  - **Returns**: `ATSResponseDTO` parsed resume scores.
-- **`POST /api/resume/upload-job`** (Public or Authenticated)
-  - **Multipart File Param**: `file` (PDF)
-  - **Returns**: Extracted text string.
-- **`POST /api/resume/analyze`** (Public or Authenticated)
-  - **Body**: `{"resumeText": "...", "jobDescription": "..."}`
-  - **Returns**: `ATSResponseDTO` details including match index, found, and missing competencies.
-- **`POST /api/resume/feedback`** (Public or Authenticated)
-  - **Body**: `{"resumeText": "...", "jobDescription": "..."}`
-  - **Returns**: AI feedback text string.
-
-### Protected History Dashboard (Bearer Token required)
-- **`GET /api/resume/history`**
-  - **Header**: `Authorization: Bearer <token>`
-  - **Returns**: List of user's past `ATSResponseDTO` records.
-- **`DELETE /api/resume/history/{id}`**
-  - **Header**: `Authorization: Bearer <token>`
-  - **Returns**: Confirmation message string.
-
----
-
-## 6. Environment Configurations
-
-Define these environment settings inside your `.env` or system configurations:
-
-| Parameter | Purpose | Default |
-| :--- | :--- | :--- |
-| `SPRING_DATASOURCE_URL` | MySQL Database location URL | `jdbc:mysql://localhost:3306/resume_analyzer_db` |
-| `SPRING_DATASOURCE_USERNAME` | MySQL connection username | `root` |
-| `SPRING_DATASOURCE_PASSWORD` | MySQL connection password | `""` (empty) |
-| `GEMINI_API_KEY` | Google Gemini API orchestrator key | (Baked in default) |
-| `VITE_API_BASE_URL` | React client API router destination | `http://localhost:8080` |
-
----
-
-## 7. Deployment Instructions
-
-### Local Manual Start
-1. **Database**: Start local MySQL and create a database named `resume_analyzer_db`.
-2. **Backend**:
-   ```bash
-   cd resume-analyzer
-   ./mvnw spring-boot:run
-   ```
-3. **Frontend**:
-   ```bash
-   cd resume-analyzer-frontend
-   npm install
-   npm run dev
-   ```
-
-### Docker Compose Orchestration (Recommended)
-Compile, containerize, and start all database and application services concurrently:
 ```bash
-cd resume-analyzer
-docker compose up --build -d
+cp .env.example .env
 ```
-- Frontend will expose on `http://localhost`.
-- Backend will expose on `http://localhost:8080`.
-- MySQL DB will map port `3306`.
+
+```env
+AI_PROVIDER=groq
+GROQ_API_KEY=your_groq_api_key_here
+GEMINI_API_KEY=your_gemini_api_key_here
+SPRING_DATASOURCE_URL=jdbc:mysql://localhost:3306/resume_analyzer_db?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true
+SPRING_DATASOURCE_USERNAME=root
+SPRING_DATASOURCE_PASSWORD=your_mysql_password
+APP_JWT_SECRET=your_base64_encoded_jwt_secret_here
+CORS_ALLOWED_ORIGINS=http://localhost:5173
+```
+
+### 2. Start Backend Server
+From project root:
+
+```bash
+# Set JAVA_HOME if necessary and run Spring Boot
+JAVA_HOME=/opt/homebrew/opt/openjdk/libexec/openjdk.jdk/Contents/Home ./mvnw spring-boot:run
+```
+Backend runs on **`http://localhost:8080`**.
+
+### 3. Start Frontend Dev Server
+In a separate terminal:
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+Frontend runs on **`http://localhost:5173`**. API calls are automatically proxied to `:8080` via Vite `/api` proxy.
 
 ---
 
-## 8. Planned Roadmap Improvements
+## Major API Endpoints
 
-- **Oauth2 Logins**: Add Google/GitHub single sign-on.
-- **Advanced PDF Highlighting**: Implement rendering and highlighting of keywords directly on uploaded PDFs on-screen.
-- **Auto-generated Resume Templates**: Provide editable resumes that pre-inject identified missing skills automatically.
+| Category | Method | Endpoint | Description |
+|---|---|---|---|
+| **Authentication** | POST | `/api/auth/register` | Register new candidate/recruiter user account |
+| **Authentication** | POST | `/api/auth/login` | Login user and retrieve JWT bearer token |
+| **Resume Upload** | POST | `/api/resumes/upload` | Upload resume PDF, extract text, sections, and basic metrics |
+| **AI Feedback** | POST | `/api/resumes/ai-feedback` | Generate AI recruiter feedback and resume recommendations |
+| **Explainable ATS** | POST | `/api/v2/resumes/explainable-ats` | Run component-level ATS audit against PDF or text JD |
+| **Resume Comparison** | POST | `/api/resumes/compare` | Compare 2 resumes side-by-side against a JD |
+| **Requisition Match** | POST | `/api/resumes/compare-multiple-jds` | Evaluate resume against multiple target JDs |
+| **Candidate Pool** | POST | `/api/v2/analytics/pool` | Ingest candidate resume pool and compute aggregated metrics |
+| **Recruiter Insights**| POST | `/api/v2/resumes/insights` | Generate executive recruiter summary & simulated ATS deltas |
+| **Knowledge Graph** | POST | `/api/v2/resumes/knowledge-graph` | Build entity node-edge graph for a resume |
+
+---
+
+## Verification & Quality Assurance
+
+The codebase has undergone a full end-to-end browser QA pass and build verification:
+
+- **Backend Unit & Integration Tests**:
+  ```bash
+  JAVA_HOME=/opt/homebrew/opt/openjdk/libexec/openjdk.jdk/Contents/Home ./mvnw test
+  ```
+  **Result**: `Tests run: 18, Failures: 0, Errors: 0, Skipped: 0`
+
+- **Frontend Production Build**:
+  ```bash
+  cd frontend && npm run build
+  ```
+  **Result**: `Built cleanly in ~600ms` with 0 bundle errors.
+
+- **Browser End-to-End QA**: Verified clean execution across Authentication, Candidate Mode, Explainable ATS (PDF & Pasted JD), Candidate Pool Analytics, Requisition Matching, Recruiter Insights, and Entity Knowledge Graph.
+
+---
+
+## License
+
+This project is licensed under the MIT License.

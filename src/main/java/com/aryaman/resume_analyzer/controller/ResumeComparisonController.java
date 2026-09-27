@@ -5,7 +5,7 @@ import com.aryaman.resume_analyzer.entity.ResumeComparison;
 import com.aryaman.resume_analyzer.entity.User;
 import com.aryaman.resume_analyzer.repository.ResumeComparisonRepository;
 import com.aryaman.resume_analyzer.repository.UserRepository;
-import com.aryaman.resume_analyzer.service.GeminiService;
+import com.aryaman.resume_analyzer.service.AIService;
 import com.aryaman.resume_analyzer.service.PdfService;
 import com.aryaman.resume_analyzer.service.ResumeService;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -16,8 +16,8 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.util.*;
-import java.util.stream.Collectors;
 import java.util.concurrent.CompletableFuture;
+import java.util.stream.Collectors;
 
 @RestController
 @CrossOrigin(origins = "http://localhost:5173")
@@ -26,7 +26,7 @@ public class ResumeComparisonController {
 
     private final ResumeService resumeService;
     private final PdfService pdfService;
-    private final GeminiService geminiService;
+    private final AIService aiService;
     private final UserRepository userRepository;
     private final ResumeComparisonRepository resumeComparisonRepository;
     private final ObjectMapper objectMapper = new ObjectMapper();
@@ -34,12 +34,12 @@ public class ResumeComparisonController {
     public ResumeComparisonController(
             ResumeService resumeService,
             PdfService pdfService,
-            GeminiService geminiService,
+            AIService aiService,
             UserRepository userRepository,
             ResumeComparisonRepository resumeComparisonRepository) {
         this.resumeService = resumeService;
         this.pdfService = pdfService;
-        this.geminiService = geminiService;
+        this.aiService = aiService;
         this.userRepository = userRepository;
         this.resumeComparisonRepository = resumeComparisonRepository;
     }
@@ -54,6 +54,11 @@ public class ResumeComparisonController {
     }
 
     private ATSResponseDTO analyzeText(String resumeText, int pageCount, String jobDescription) {
+        com.aryaman.resume_analyzer.dto.FormattingAnalysisDTO formattingAnalysis = resumeService.analyzeFormatting(resumeText, pageCount);
+        return analyzeText(resumeText, pageCount, jobDescription, formattingAnalysis);
+    }
+
+    private ATSResponseDTO analyzeText(String resumeText, int pageCount, String jobDescription, com.aryaman.resume_analyzer.dto.FormattingAnalysisDTO formattingAnalysis) {
         List<String> resumeSkills = resumeService.extractSkills(resumeText);
         List<String> jobSkills = resumeService.extractSkillsFromJobDescription(jobDescription);
         List<String> missingSkills = resumeService.getMissingSkills(resumeSkills, jobSkills);
@@ -62,8 +67,7 @@ public class ResumeComparisonController {
         int atsScore = resumeService.calculateATSScore(resumeSkills, jobSkills, resumeText);
         int matchScore = resumeService.calculateMatchScore(resumeSkills, jobSkills);
         int projectsScore = resumeService.calculateProjectScore(resumeText);
-        
-        com.aryaman.resume_analyzer.dto.FormattingAnalysisDTO formattingAnalysis = resumeService.analyzeFormatting(resumeText, pageCount);
+
         int sectionsScore = formattingAnalysis.getFormattingScore();
 
         ATSResponseDTO dto = new ATSResponseDTO(
@@ -109,7 +113,7 @@ public class ResumeComparisonController {
             com.aryaman.resume_analyzer.dto.ExtractedPdf extractedA = extractAFuture.get();
             com.aryaman.resume_analyzer.dto.ExtractedPdf extractedB = extractBFuture.get();
             String jdText = extractJdFuture.get();
-            
+
             String textA = extractedA.getText();
             String textB = extractedB.getText();
             String nameA = fileA.getOriginalFilename().replace(".pdf", "");
@@ -119,7 +123,7 @@ public class ResumeComparisonController {
             long atsStartTime = System.currentTimeMillis();
             CompletableFuture<ATSResponseDTO> analysisAFuture = CompletableFuture.supplyAsync(() -> analyzeText(textA, extractedA.getPageCount(), jdText));
             CompletableFuture<ATSResponseDTO> analysisBFuture = CompletableFuture.supplyAsync(() -> analyzeText(textB, extractedB.getPageCount(), jdText));
-            CompletableFuture<String> geminiFuture = CompletableFuture.supplyAsync(() -> geminiService.compareResumesJson(textA, textB, jdText));
+            CompletableFuture<String> geminiFuture = CompletableFuture.supplyAsync(() -> aiService.compareResumesJson(textA, textB, jdText));
 
             CompletableFuture.allOf(analysisAFuture, analysisBFuture, geminiFuture).join();
             ATSResponseDTO analysisA = analysisAFuture.get();
@@ -137,7 +141,7 @@ public class ResumeComparisonController {
             long geminiStartTime = System.currentTimeMillis();
             String summaryJson = geminiFuture.get();
             System.out.println("[Compare Resumes] Gemini evaluation completed in " + (System.currentTimeMillis() - geminiStartTime) + " ms.");
-            
+
             Map<String, Object> geminiData = new HashMap<>();
             try {
                 geminiData = objectMapper.readValue(summaryJson, new com.fasterxml.jackson.core.type.TypeReference<Map<String, Object>>() {});
@@ -219,40 +223,52 @@ public class ResumeComparisonController {
             String candidateName = resumeFile.getOriginalFilename().replace(".pdf", "");
             System.out.println("[Compare JDs] Resume extraction completed in " + (System.currentTimeMillis() - pdfStartTime) + " ms.");
 
+            long formatStartTime = System.currentTimeMillis();
+            com.aryaman.resume_analyzer.dto.FormattingAnalysisDTO formattingAnalysis = resumeService.analyzeFormatting(resumeText, extractedResume.getPageCount());
+            System.out.println("[Compare JDs] Resume formatting analysis completed in " + (System.currentTimeMillis() - formatStartTime) + " ms.");
+
+            Map<String, String> jdTexts = new java.util.concurrent.ConcurrentHashMap<>();
+
             List<Map<String, Object>> ranks = jdFiles.parallelStream().map(jdFile -> {
                 try {
                     long threadStartTime = System.currentTimeMillis();
                     String jdName = jdFile.getOriginalFilename().replace(".pdf", "");
                     String jdText = pdfService.extractText(jdFile);
+                    jdTexts.put(jdName, jdText);
                     long atsStartTime = System.currentTimeMillis();
-                    ATSResponseDTO analysis = analyzeText(resumeText, extractedResume.getPageCount(), jdText);
+                    ATSResponseDTO analysis = analyzeText(resumeText, extractedResume.getPageCount(), jdText, formattingAnalysis);
                     int companyFit = (int) Math.round((analysis.getMatchScore() * 0.6) + (analysis.getProjectsScore() * 0.4));
                     System.out.println("[Compare JDs] JD extraction + ATS analysis for " + jdName + " completed in " + (System.currentTimeMillis() - atsStartTime) + " ms.");
-                    
-                    long geminiStartTime = System.currentTimeMillis();
-                    String bulkJson = geminiService.evaluateCandidateBulkJson(jdText, candidateName, resumeText);
-                    Map<String, Object> aiMap = new HashMap<>();
-                    try { aiMap = objectMapper.readValue(bulkJson, new com.fasterxml.jackson.core.type.TypeReference<Map<String, Object>>() {}); } catch (Exception e) {}
-                    System.out.println("[Compare JDs] Gemini evaluation for " + jdName + " completed in " + (System.currentTimeMillis() - geminiStartTime) + " ms.");
-                    
+
                     // Deterministic Interview Probability based on scoring factors
                     int interviewProbability = (int) Math.round((analysis.getAtsScore() * 0.5) + (analysis.getMatchScore() * 0.3) + (analysis.getProjectsScore() * 0.2));
-                    
-                    return Map.of(
-                            "jdName", (Object) jdName,
-                            "score", analysis.getAtsScore(),
-                            "match", analysis.getMatchScore(),
-                            "skills", analysis.getSkillsScore(),
-                            "projects", analysis.getProjectsScore(),
-                            "sections", analysis.getSectionsScore(),
-                            "companyFit", companyFit,
-                            "systemVerdict", aiMap.getOrDefault("systemVerdict", "Evaluation completed."),
-                            "interviewProbability", interviewProbability
-                    );
+
+                    Map<String, Object> map = new HashMap<>();
+                    map.put("jdName", jdName);
+                    map.put("score", analysis.getAtsScore());
+                    map.put("match", analysis.getMatchScore());
+                    map.put("skills", analysis.getSkillsScore());
+                    map.put("projects", analysis.getProjectsScore());
+                    map.put("sections", analysis.getSectionsScore());
+                    map.put("companyFit", companyFit);
+                    map.put("interviewProbability", interviewProbability);
+                    return map;
                 } catch (Exception e) {
                     throw new RuntimeException(e);
                 }
             }).collect(Collectors.toList());
+
+            long geminiStartTime = System.currentTimeMillis();
+            String bulkJson = aiService.evaluateMultipleJdsJson(jdTexts, candidateName, resumeText);
+            Map<String, Object> aiMap = new HashMap<>();
+            try { aiMap = objectMapper.readValue(bulkJson, new com.fasterxml.jackson.core.type.TypeReference<Map<String, Object>>() {}); } catch (Exception e) {}
+            System.out.println("[Compare JDs] Batched Gemini evaluation completed in " + (System.currentTimeMillis() - geminiStartTime) + " ms.");
+
+            for (Map<String, Object> rank : ranks) {
+                String jdName = (String) rank.get("jdName");
+                Map<String, Object> jdAiMap = (Map<String, Object>) aiMap.getOrDefault(jdName, new HashMap<>());
+                rank.put("systemVerdict", jdAiMap.getOrDefault("systemVerdict", "Evaluation completed."));
+            }
 
             ranks.sort((r1, r2) -> Integer.compare((int) r2.get("score"), (int) r1.get("score")));
 
@@ -297,40 +313,51 @@ public class ResumeComparisonController {
             String jdName = jdFile.getOriginalFilename().replace(".pdf", "");
             System.out.println("[Compare Candidates] JD extraction completed in " + (System.currentTimeMillis() - pdfStartTime) + " ms.");
 
+            Map<String, String> candidateTexts = new java.util.concurrent.ConcurrentHashMap<>();
+
             List<Map<String, Object>> leaderboard = resumeFiles.parallelStream().map(resumeFile -> {
                 try {
                     long threadStartTime = System.currentTimeMillis();
                     com.aryaman.resume_analyzer.dto.ExtractedPdf extractedResume = pdfService.extractData(resumeFile);
                     String resumeText = extractedResume.getText();
                     String candidateName = resumeFile.getOriginalFilename().replace(".pdf", "");
+                    candidateTexts.put(candidateName, resumeText);
+
+                    long formatStartTime = System.currentTimeMillis();
+                    com.aryaman.resume_analyzer.dto.FormattingAnalysisDTO formattingAnalysis = resumeService.analyzeFormatting(resumeText, extractedResume.getPageCount());
 
                     long atsStartTime = System.currentTimeMillis();
-                    ATSResponseDTO analysis = analyzeText(resumeText, extractedResume.getPageCount(), jdText);
+                    ATSResponseDTO analysis = analyzeText(resumeText, extractedResume.getPageCount(), jdText, formattingAnalysis);
                     System.out.println("[Compare Candidates] PDF Extr. + ATS analysis for " + candidateName + " completed in " + (System.currentTimeMillis() - atsStartTime) + " ms.");
-                    
-                    long geminiStartTime = System.currentTimeMillis();
-                    String bulkJson = geminiService.evaluateCandidateBulkJson(jdText, candidateName, resumeText);
-                    Map<String, Object> aiMap = new HashMap<>();
-                    try { aiMap = objectMapper.readValue(bulkJson, new com.fasterxml.jackson.core.type.TypeReference<Map<String, Object>>() {}); } catch (Exception e) {}
-                    System.out.println("[Compare Candidates] Gemini evaluation for " + candidateName + " completed in " + (System.currentTimeMillis() - geminiStartTime) + " ms.");
 
                     // Deterministic Interview Probability
                     int interviewProbability = (int) Math.round((analysis.getAtsScore() * 0.5) + (analysis.getMatchScore() * 0.3) + (analysis.getProjectsScore() * 0.2));
 
-                    return Map.of(
-                            "name", (Object) candidateName,
-                            "score", analysis.getAtsScore(),
-                            "match", analysis.getMatchScore(),
-                            "projects", analysis.getProjectsScore(),
-                            "sections", analysis.getSectionsScore(),
-                            "strength", analysis.getStrength(),
-                            "systemVerdict", aiMap.getOrDefault("systemVerdict", "Review required"),
-                            "interviewProbability", interviewProbability
-                    );
+                    Map<String, Object> map = new HashMap<>();
+                    map.put("name", candidateName);
+                    map.put("score", analysis.getAtsScore());
+                    map.put("match", analysis.getMatchScore());
+                    map.put("projects", analysis.getProjectsScore());
+                    map.put("sections", analysis.getSectionsScore());
+                    map.put("strength", analysis.getStrength());
+                    map.put("interviewProbability", interviewProbability);
+                    return map;
                 } catch (Exception e) {
                     throw new RuntimeException(e);
                 }
             }).collect(Collectors.toList());
+
+            long geminiStartTime = System.currentTimeMillis();
+            String bulkJson = aiService.evaluateMultipleCandidatesJson(jdText, candidateTexts);
+            Map<String, Object> aiMap = new HashMap<>();
+            try { aiMap = objectMapper.readValue(bulkJson, new com.fasterxml.jackson.core.type.TypeReference<Map<String, Object>>() {}); } catch (Exception e) {}
+            System.out.println("[Compare Candidates] Batched Gemini evaluation completed in " + (System.currentTimeMillis() - geminiStartTime) + " ms.");
+
+            for (Map<String, Object> candidate : leaderboard) {
+                String candidateName = (String) candidate.get("name");
+                Map<String, Object> candidateAiMap = (Map<String, Object>) aiMap.getOrDefault(candidateName, new HashMap<>());
+                candidate.put("systemVerdict", candidateAiMap.getOrDefault("systemVerdict", "Review required"));
+            }
 
             leaderboard.sort((c1, c2) -> Integer.compare((int) c2.get("score"), (int) c1.get("score")));
 

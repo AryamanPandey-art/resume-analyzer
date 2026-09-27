@@ -1,0 +1,33 @@
+:root {
+  font-family: Inter, system-ui, Avenir, Helvetica, Arial, sans-serif;
+  line-height: 1.5;
+  font-weight: 400;
+
+  color-scheme: light dark;
+  color: #F8FAFC;
+  background-color: #0A0E14;
+
+  --color-success: #19C37D;
+  --color-warning: #F59E0B;
+  --color-error: #EF4444;
+  --color-neutral: #9CA3AF;
+  --color-primary: #23C4A8;
+  --color-primary-hover: #2DE2B8;
+  --color-secondary: #22C7D6;
+  --color-probability-high: #19C37D;
+  --color-probability-med: #F59E0B;
+  --color-probability-low: #EF4444;
+
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body {
+  margin: 0;
+  display: flex;
+  place-items: center;
+  min-width: 320px;
+  min-height: 100vh;
+}

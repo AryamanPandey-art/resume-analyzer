@@ -1,0 +1,329 @@
+/* Master Layout for Auth Screen */
+.auth-master-container {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  width: 100%;
+  padding: 40px 20px;
+  box-sizing: border-box;
+  background-color: #090d16;
+}
+
+/* 2-Column Split Layout Wrapper */
+.auth-split-layout {
+  display: flex;
+  flex-direction: row;
+  width: 100%;
+  max-width: 1280px;
+  min-height: 720px;
+  background: rgba(17, 24, 39, 0.6);
+  backdrop-filter: blur(20px);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 32px;
+  overflow: hidden;
+  box-shadow: 0 40px 80px rgba(0, 0, 0, 0.6), inset 0 1px 1px rgba(255, 255, 255, 0.1);
+}
+
+/* Left Panel: Branding & Features */
+.auth-left-panel {
+  flex: 1;
+  padding: 80px 60px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  background: linear-gradient(135deg, rgba(35, 196, 168, 0.08) 0%, rgba(15, 23, 42, 0.95) 100%);
+  position: relative;
+  overflow: hidden;
+}
+
+/* Premium Soft Radial Glow */
+.auth-left-panel::before {
+  content: "";
+  position: absolute;
+  top: -30%;
+  left: -30%;
+  width: 160%;
+  height: 160%;
+  background: radial-gradient(circle at top, rgba(35, 196, 168, 0.10), transparent 45%);
+  animation: slowPulse 12s ease-in-out infinite alternate;
+  pointer-events: none;
+  z-index: 0;
+}
+
+@keyframes slowPulse {
+  0% { transform: scale(0.95); opacity: 0.8; }
+  100% { transform: scale(1.05); opacity: 1; }
+}
+
+.auth-branding-content {
+  position: relative;
+  z-index: 1;
+}
+
+.auth-brand-title {
+  font-size: 2.8rem;
+  font-weight: 800;
+  margin: 0 0 20px 0;
+  line-height: 1.15;
+  color: #ffffff;
+  letter-spacing: -0.03em;
+}
+
+.brand-highlight {
+  background: linear-gradient(to right, #22C7D6, var(--color-primary));
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.auth-brand-desc {
+  font-size: 1.15rem;
+  color: #94a3b8;
+  line-height: 1.6;
+  margin: 0 0 48px 0;
+  max-width: 95%;
+}
+
+.auth-features-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 24px;
+  margin-bottom: 48px;
+}
+
+.auth-feature-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.auth-feature-icon-wrapper {
+  color: var(--color-primary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(35, 196, 168, 0.1);
+  padding: 10px;
+  border-radius: 12px;
+  border: 1px solid rgba(35, 196, 168, 0.2);
+  transition: all 0.3s ease;
+}
+
+.auth-feature-card:hover .auth-feature-icon-wrapper {
+  background: rgba(35, 196, 168, 0.2);
+  transform: scale(1.1);
+}
+
+.auth-feature-text {
+  font-size: 1rem;
+  font-weight: 600;
+  color: #f1f5f9;
+  margin: 0 0 4px 0;
+}
+
+.auth-feature-subtext {
+  font-size: 0.85rem;
+  color: #94a3b8;
+  line-height: 1.5;
+  margin: 0;
+}
+
+.auth-tech-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 20px;
+}
+
+.tech-badge {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #cbd5e1;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  padding: 6px 12px;
+  border-radius: 20px;
+  transition: all 0.2s ease;
+}
+
+.tech-badge:hover {
+  background: rgba(255, 255, 255, 0.1);
+  color: #ffffff;
+}
+
+.auth-footer-brand {
+  position: relative;
+  z-index: 1;
+  font-size: 0.85rem;
+  color: #64748b;
+  font-weight: 500;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+/* Right Panel: Login/Register Card Container */
+.auth-right-panel {
+  flex: 0 0 460px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 40px;
+  background: rgba(10, 15, 26, 0.6);
+  border-left: 1px solid var(--glass-card-border);
+}
+
+/* Remove auth-container styles when used inside AuthLayout */
+.auth-right-panel .auth-container {
+  min-height: auto;
+  padding: 0;
+  width: 100%;
+}
+
+.auth-right-panel .auth-card {
+  box-shadow: none; /* Let the master container handle shadow */
+  border: none;
+  background: transparent;
+  padding: 0;
+  width: 100%;
+}
+
+/* Enhancements for Auth Forms */
+.auth-right-panel .auth-input {
+  background: rgba(0, 0, 0, 0.4);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.auth-right-panel .auth-input:hover {
+  background: rgba(0, 0, 0, 0.5);
+  border-color: rgba(255, 255, 255, 0.25);
+}
+
+.auth-right-panel .auth-input:focus {
+  background: rgba(0, 0, 0, 0.6);
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px rgba(35, 196, 168, 0.3);
+}
+
+/* Password Field Styling */
+.password-input-wrapper {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.password-input-wrapper input {
+  width: 100%;
+}
+
+.password-input-wrapper .pr-10 {
+  padding-right: 40px;
+}
+
+.password-toggle-btn {
+  position: absolute;
+  right: 12px;
+  background: transparent;
+  border: none;
+  color: #94a3b8;
+  cursor: pointer;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: color 0.2s ease;
+}
+
+.password-toggle-btn:hover {
+  color: #f1f5f9;
+}
+
+/* Button & Loading Styles */
+.auth-right-panel .auth-submit-btn {
+  border-radius: 14px;
+  background: linear-gradient(135deg, #23C4A8 0%, #0F766E 100%);
+  box-shadow: 0 4px 15px rgba(35, 196, 168, 0.3);
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  padding: 16px;
+  font-weight: 700;
+  font-size: 1.05rem;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  margin-top: 16px;
+}
+
+.btn-loading-content {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.animate-spin {
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+.auth-right-panel .auth-submit-btn:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 25px rgba(35, 196, 168, 0.4);
+  background: linear-gradient(135deg, #2DE2B8 0%, #23C4A8 100%);
+}
+
+/* Tasteful Entry Animations */
+.slide-up-anim {
+  animation: slideUp 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  opacity: 0;
+  transform: translateY(20px);
+}
+
+.fade-in-anim {
+  animation: fadeIn 0.6s ease forwards;
+  opacity: 0;
+}
+
+.delay-1 { animation-delay: 0.1s; }
+.delay-2 { animation-delay: 0.2s; }
+.delay-3 { animation-delay: 0.3s; }
+.delay-4 { animation-delay: 0.4s; }
+
+@keyframes slideUp {
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes fadeIn {
+  to { opacity: 1; }
+}
+
+/* Responsive Styles */
+@media (max-width: 960px) {
+  .auth-split-layout {
+    flex-direction: column;
+    max-width: 500px;
+  }
+
+  .auth-right-panel {
+    flex: auto;
+    border-left: none;
+    border-top: 1px solid var(--glass-card-border);
+    padding: 30px;
+  }
+
+  .auth-left-panel {
+    padding: 40px 30px;
+  }
+
+  .auth-features-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .auth-brand-desc {
+    max-width: 100%;
+  }
+}
