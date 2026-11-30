@@ -17,10 +17,31 @@ import java.util.function.Function;
 public class JwtService {
 
     // 256-bit Base64-encoded secret key
-    private static final String SECRET_STRING = "Y2hvb25hLW1vb25hLXN1cGVyLXNlY3JldC1rZXktZm9yLWF0cy1yZXN1bWUtYW5hbHl6ZXI=";
+    @org.springframework.beans.factory.annotation.Value("${app.jwt.secret:}")
+    private String secretString;
+
+    @org.springframework.beans.factory.annotation.Value("${spring.profiles.active:}")
+    private String activeProfile;
+
+    private static final String DEV_FALLBACK_SECRET = "ZHVtbXktc2VjcmV0LWtleS1mb3ItbG9jYWwtZGV2ZWxvcG1lbnQtbmVlZHMtdG8tYmUtbG9uZy1lbm91Z2g=";
+
+    @jakarta.annotation.PostConstruct
+    public void validateSecret() {
+        boolean isProduction = activeProfile != null && activeProfile.contains("prod");
+        if (isProduction) {
+            if (secretString == null || secretString.trim().isEmpty() || secretString.equals(DEV_FALLBACK_SECRET)) {
+                throw new IllegalStateException("CRITICAL SECURITY ERROR: APP_JWT_SECRET environment variable must be explicitly defined in production and cannot use a fallback secret.");
+            }
+        } else {
+            if (secretString == null || secretString.trim().isEmpty()) {
+                secretString = DEV_FALLBACK_SECRET;
+            }
+        }
+    }
 
     private SecretKey getSigningKey() {
-        byte[] keyBytes = Decoders.BASE64.decode(SECRET_STRING);
+        String effectiveSecret = (secretString != null && !secretString.trim().isEmpty()) ? secretString : DEV_FALLBACK_SECRET;
+        byte[] keyBytes = Decoders.BASE64.decode(effectiveSecret);
         return Keys.hmacShaKeyFor(keyBytes);
     }
 

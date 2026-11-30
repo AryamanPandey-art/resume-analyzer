@@ -42,6 +42,8 @@ const JobUpload = ({
         files={jobFileName ? { name: jobFileName } : null}
         onRemove={onRemoveJob}
         isProcessing={uploadingJob}
+        extractedSectionsCount={null}
+        extractedSkillsCount={result?.skills?.length ?? null}
       />
 
       {/* Extraction Summary & Viewer Section */}

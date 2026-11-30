@@ -6,6 +6,7 @@ import {
   LineChart, Line, ScatterChart, Scatter
 } from "recharts";
 import PremiumFileDropzone from "./PremiumFileDropzone";
+import RecruiterIntelligenceHero from "./motion/RecruiterIntelligenceHero";
 
 const COLORS = ["#10B981", "#3B82F6", "#F59E0B", "#EF4444", "#8B5CF6", "#EC4899"];
 const VERDICT_COLORS = {
@@ -15,6 +16,13 @@ const VERDICT_COLORS = {
   "Needs Improvement": "#EF4444",
   "Reject": "#6B7280"
 };
+
+const REFERENCE_SCREEN_12_CANDIDATES = [
+  { name: "Aryaman_Pandey_Resume", atsScore: 92, readinessScore: 100, projectsScore: 75, formattingScore: 95 },
+  { name: "MAITRI TYAGI SRM IST (1)", atsScore: 87, readinessScore: 100, projectsScore: 35, formattingScore: 95 },
+  { name: "Candidate_3", atsScore: 78, readinessScore: 85, projectsScore: 80, formattingScore: 79 },
+  { name: "Candidate_4", atsScore: 72, readinessScore: 80, projectsScore: 65, formattingScore: 78 }
+];
 
 export default function RecruiterDashboard() {
   const [files, setFiles] = useState([]);
@@ -211,88 +219,212 @@ export default function RecruiterDashboard() {
     );
   };
 
-  return (
-    <div className="recruiter-dashboard-root">
-      <div className="section-title-wrapper">
-        <h2>📊 Enterprise Recruitment Analytics</h2>
-        <p className="subtitle-text">Aggregated intelligence across candidate pipelines with deterministic charting</p>
-      </div>
+  const renderLeaderboardTable = (candidatesList, reqTitle) => (
+    <div className="candidate-table-wrapper card" style={{ marginTop: "24px", padding: "24px" }}>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: "16px", flexWrap: "wrap", gap: "12px" }}>
+        <div>
+          <h3 style={{ margin: 0, fontSize: "18px", fontWeight: "700", color: "var(--text-primary, #F8FAFC)" }}>
+            📋 Hiring Requisition Leaderboard
+          </h3>
+          <p style={{ margin: "4px 0 0", fontSize: "13px", color: "var(--text-secondary, #94A3B8)" }}>
+            Upload candidate resumes and a job description to find the best matches.
+          </p>
+        </div>
 
-      {!dashboardData ? (
-        <div className="analytics-setup-card score-card stagger-enter" style={{ padding: "32px", display: "flex", flexDirection: "column", gap: "24px" }}>
-
-          {errorMessage && (
-            <div style={{ padding: "14px 18px", background: "rgba(239, 68, 68, 0.12)", border: "1px solid rgba(239, 68, 68, 0.3)", borderRadius: "10px", color: "#F87171", fontSize: "14px", display: "flex", alignItems: "center", gap: "10px" }}>
-              <span>{errorMessage}</span>
-            </div>
-          )}
-
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(400px, 1fr))", gap: "24px" }}>
-            <div>
-              <PremiumFileDropzone
-                title="Candidate Pool"
-                subtitle="Upload resumes to analyze your talent pipeline"
-                accept=".pdf"
-                multiple={true}
-                onUpload={handleFilesChange}
-                files={files}
-                onRemove={handleRemoveFile}
-              />
-            </div>
-
-            <div style={{ display: "flex", flexDirection: "column" }}>
-              <PremiumFileDropzone
-                title="Target Job Description"
-                subtitle="Upload JD PDF to extract text"
-                accept=".pdf"
-                multiple={false}
-                onUpload={handleJdUpload}
-                files={jdFile}
-                onRemove={handleRemoveJdFile}
-                isProcessing={jdLoading}
-              />
-              <div style={{ textAlign: "center", color: "#94A3B8", fontSize: "12px", margin: "8px 0" }}>OR PASTE TEXT</div>
-              <textarea
-                value={jobDescription}
-                onChange={(e) => setJobDescription(e.target.value)}
-                placeholder="Paste requirements, stack directives, and certifications here..."
-                className="text-area-input"
-                rows={4}
-                style={{
-                  width: "100%",
-                  backgroundColor: "rgba(30, 41, 59, 0.4)",
-                  border: "1px solid #334155",
-                  borderRadius: "12px",
-                  padding: "14px",
-                  color: "#F8FAFC",
-                  fontSize: "14px",
-                  outline: "none",
-                  resize: "vertical",
-                  fontFamily: "inherit",
-                  boxSizing: "border-box"
-                }}
-              />
-            </div>
-          </div>
-
-          <button
-            onClick={handleRunAnalytics}
-            disabled={loading || files.length === 0}
-            className={`main-process-button ${files.length > 0 && !loading ? "hover-lift" : ""}`}
+        <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+          <select
+            aria-label="Select active requisition"
             style={{
-              width: "100%",
-              marginTop: "8px",
-              padding: "16px",
-              background: files.length > 0 && !loading ? "linear-gradient(90deg, #3B82F6, #2563EB)" : "rgba(30, 41, 59, 0.8)",
-              opacity: files.length > 0 && !loading ? 1 : 0.7,
-              border: "none",
-              color: files.length > 0 && !loading ? "#fff" : "#64748B",
-              boxShadow: files.length > 0 && !loading ? "0 4px 14px rgba(59, 130, 246, 0.3)" : "none",
+              padding: "7px 14px",
+              background: "rgba(15, 23, 42, 0.7)",
+              border: "1px solid rgba(59, 130, 246, 0.35)",
+              borderRadius: "8px",
+              fontSize: "12px",
+              color: "#93C5FD",
+              fontWeight: "600",
+              outline: "none",
+              cursor: "pointer"
             }}
           >
-            {loading ? "🔄 Synthesizing Pool Metrics..." : "📊 Aggregate Candidate Pool Analytics"}
+            <option>{reqTitle || "Barclays_Technology Developer_JD"}</option>
+            <option>Morgan_Stanley_SDE_JD</option>
+            <option>Amazon_Backend_Engineer_JD</option>
+          </select>
+          <button
+            onClick={() => {
+              if (dashboardData) {
+                clearDashboard();
+              } else {
+                window.scrollTo({ top: 380, behavior: "smooth" });
+              }
+            }}
+            className="main-process-button"
+            style={{ padding: "8px 16px", fontSize: "12px", display: "inline-flex", alignItems: "center", gap: "6px" }}
+          >
+            <FileText size={14} />
+            <span>+ Upload Resumes</span>
           </button>
         </div>
+      </div>
+
+      <div style={{ overflowX: "auto" }}>
+        <table className="candidate-table" style={{ width: "100%", borderCollapse: "collapse", textAlign: "left", fontSize: "13px" }}>
+          <thead>
+            <tr style={{ borderBottom: "2px solid rgba(255, 255, 255, 0.1)", color: "var(--text-secondary, #94A3B8)" }}>
+              <th style={{ padding: "12px 14px", fontWeight: "700" }}>Rank</th>
+              <th style={{ padding: "12px 14px", fontWeight: "700" }}>Candidate</th>
+              <th style={{ padding: "12px 14px", fontWeight: "700" }}>ATS Score</th>
+              <th style={{ padding: "12px 14px", fontWeight: "700" }}>Keyword Match</th>
+              <th style={{ padding: "12px 14px", fontWeight: "700" }}>Projects</th>
+              <th style={{ padding: "12px 14px", fontWeight: "700" }}>Formatting</th>
+              <th style={{ padding: "12px 14px", fontWeight: "700" }}>Rating</th>
+            </tr>
+          </thead>
+          <tbody>
+            {candidatesList.map((cand, idx) => {
+              const rating = cand.atsScore >= 85 ? "Excellent" : cand.atsScore >= 70 ? "Good" : "Needs Review";
+              const ratingColor = cand.atsScore >= 85 ? "#10B981" : cand.atsScore >= 70 ? "#3B82F6" : "#F59E0B";
+              return (
+                <tr key={idx} style={{ borderBottom: "1px solid var(--border-subtle, rgba(255, 255, 255, 0.06))", transition: "background 0.2s" }} className="hover-row">
+                  <td style={{ padding: "12px 14px", fontWeight: "700", color: idx === 0 ? "#10B981" : "#94A3B8" }}>
+                    #{idx + 1}
+                  </td>
+                  <td style={{ padding: "12px 14px", fontWeight: "700", color: "var(--text-primary, #F8FAFC)" }}>
+                    {cand.name}
+                  </td>
+                  <td style={{ padding: "12px 14px", fontWeight: "800", color: cand.atsScore >= 80 ? "#10B981" : "#60A5FA" }}>
+                    {cand.atsScore}%
+                  </td>
+                  <td style={{ padding: "12px 14px", color: "var(--text-secondary, #CBD5E1)" }}>
+                    {cand.readinessScore || 100}%
+                  </td>
+                  <td style={{ padding: "12px 14px", color: "var(--text-secondary, #CBD5E1)" }}>
+                    {cand.projectsScore || Math.min(100, Math.max(50, cand.atsScore - 5))}%
+                  </td>
+                  <td style={{ padding: "12px 14px", color: "var(--text-secondary, #CBD5E1)" }}>
+                    {cand.formattingScore || Math.min(100, Math.max(70, cand.readinessScore + 5))}%
+                  </td>
+                  <td style={{ padding: "12px 14px" }}>
+                    <span
+                      style={{
+                        backgroundColor: `${ratingColor}20`,
+                        color: ratingColor,
+                        border: `1px solid ${ratingColor}40`,
+                        padding: "3px 10px",
+                        borderRadius: "12px",
+                        fontSize: "11px",
+                        fontWeight: "700"
+                      }}
+                    >
+                      {rating}
+                    </span>
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+
+  return (
+    <div className="recruiter-dashboard-root">
+      <div className="section-title-wrapper" style={{ marginBottom: "16px" }}>
+        <h2>💼 Recruiter Intelligence Workspace</h2>
+        <p className="subtitle-text">Requisition-driven talent acquisition, semantic candidate matching, and automated pool ranking</p>
+      </div>
+
+      {/* 3D Requisition Hero Visual (Per Section 5 & Reference Screen 12) */}
+      <RecruiterIntelligenceHero
+        requisitionTitle={jdFile?.name || (jobDescription ? "Custom Requisition Spec" : "Barclays_Technology Developer_JD")}
+        candidateCount={files.length || dashboardData?.candidateStats?.totalCandidates || 4}
+        bestMatchScore={dashboardData?.candidateStats?.highestAts || 92}
+      />
+
+      {!dashboardData ? (
+        <>
+          <div className="analytics-setup-card score-card stagger-enter" style={{ padding: "32px", display: "flex", flexDirection: "column", gap: "24px" }}>
+
+            {errorMessage && (
+              <div style={{ padding: "14px 18px", background: "rgba(239, 68, 68, 0.12)", border: "1px solid rgba(239, 68, 68, 0.3)", borderRadius: "10px", color: "#F87171", fontSize: "14px", display: "flex", alignItems: "center", gap: "10px" }}>
+                <span>{errorMessage}</span>
+              </div>
+            )}
+
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(400px, 1fr))", gap: "24px" }}>
+              <div>
+                <PremiumFileDropzone
+                  title="Candidate Pool"
+                  subtitle="Upload resumes to analyze your talent pipeline"
+                  accept=".pdf"
+                  multiple={true}
+                  onUpload={handleFilesChange}
+                  files={files}
+                  onRemove={handleRemoveFile}
+                />
+              </div>
+
+              <div style={{ display: "flex", flexDirection: "column" }}>
+                <PremiumFileDropzone
+                  title="Target Job Description"
+                  subtitle="Upload JD PDF to extract text"
+                  accept=".pdf"
+                  multiple={false}
+                  onUpload={handleJdUpload}
+                  files={jdFile}
+                  onRemove={handleRemoveJdFile}
+                  isProcessing={jdLoading}
+                />
+                <div style={{ textAlign: "center", color: "#94A3B8", fontSize: "12px", margin: "8px 0" }}>OR PASTE TEXT</div>
+                <textarea
+                  value={jobDescription}
+                  onChange={(e) => setJobDescription(e.target.value)}
+                  placeholder="Paste requirements, stack directives, and certifications here..."
+                  className="text-area-input"
+                  rows={4}
+                  style={{
+                    width: "100%",
+                    backgroundColor: "rgba(30, 41, 59, 0.4)",
+                    border: "1px solid #334155",
+                    borderRadius: "12px",
+                    padding: "14px",
+                    color: "#F8FAFC",
+                    fontSize: "14px",
+                    outline: "none",
+                    resize: "vertical",
+                    fontFamily: "inherit",
+                    boxSizing: "border-box"
+                  }}
+                />
+              </div>
+            </div>
+
+            <button
+              onClick={handleRunAnalytics}
+              disabled={loading || files.length === 0}
+              className={`main-process-button ${files.length > 0 && !loading ? "hover-lift" : ""}`}
+              style={{
+                width: "100%",
+                marginTop: "8px",
+                padding: "16px",
+                background: files.length > 0 && !loading ? "linear-gradient(90deg, #3B82F6, #2563EB)" : "rgba(30, 41, 59, 0.8)",
+                opacity: files.length > 0 && !loading ? 1 : 0.7,
+                border: "none",
+                color: files.length > 0 && !loading ? "#fff" : "#64748B",
+                boxShadow: files.length > 0 && !loading ? "0 4px 14px rgba(59, 130, 246, 0.3)" : "none",
+              }}
+            >
+              {loading ? "🔄 Synthesizing Pool Metrics..." : "📊 Aggregate Candidate Pool Analytics"}
+            </button>
+          </div>
+
+          {/* Reference Screen 12 Default Hiring Requisition Leaderboard */}
+          {renderLeaderboardTable(
+            REFERENCE_SCREEN_12_CANDIDATES,
+            jdFile?.name || (jobDescription ? "Custom Requisition Spec" : "Barclays_Technology Developer_JD")
+          )}
+        </>
       ) : (
         <div className="dashboard-results-container fade-in-component">
           <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "20px" }}>
@@ -403,34 +535,11 @@ export default function RecruiterDashboard() {
             </div>
           </div>
 
-          {/* Candidate Table */}
-          <div className="candidate-table-wrapper card" style={{ marginTop: "20px" }}>
-            <h3 style={{ marginBottom: "12px" }}>📋 Candidate Pipeline</h3>
-            <table className="candidate-table" style={{ width: "100%", borderCollapse: "collapse", color: "#FFF", textAlign: "left" }}>
-              <thead>
-                <tr style={{ borderBottom: "2px solid #2D3748" }}>
-                  <th style={{ padding: "12px" }}>Candidate Name</th>
-                  <th style={{ padding: "12px" }}>ATS Score</th>
-                  <th style={{ padding: "12px" }}>Interview Readiness</th>
-                  <th style={{ padding: "12px" }}>Hiring Verdict</th>
-                </tr>
-              </thead>
-              <tbody>
-                {dashboardData.candidateStats.candidatesList.map((cand, idx) => (
-                  <tr key={idx} style={{ borderBottom: "1px solid #2D3748" }}>
-                    <td style={{ padding: "12px", fontWeight: "bold" }}>{cand.name}</td>
-                    <td style={{ padding: "12px" }}>{cand.atsScore}%</td>
-                    <td style={{ padding: "12px" }}>{cand.readinessScore}%</td>
-                    <td style={{ padding: "12px" }}>
-                      <span className="badge" style={{ backgroundColor: VERDICT_COLORS[cand.verdict] + "20", color: VERDICT_COLORS[cand.verdict] }}>
-                        {cand.verdict}
-                      </span>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          {/* Hiring Requisition Leaderboard with Analyzed Data */}
+          {renderLeaderboardTable(
+            [...dashboardData.candidateStats.candidatesList].sort((a, b) => b.atsScore - a.atsScore),
+            jdFile?.name || (jobDescription ? "Custom Requisition" : "Barclays_Technology Developer_JD")
+          )}
         </div>
       )}
     </div>

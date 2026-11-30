@@ -1,6 +1,8 @@
 import React, { useState } from "react";
 import axios from "axios";
 import PremiumFileDropzone from "./PremiumFileDropzone";
+import ResumeVsJdsWorkspace from "./motion/ResumeVsJdsWorkspace";
+import AnalysisProgressModal from "./AnalysisProgressModal";
 import { jsPDF } from "jspdf";
 import autoTable from "jspdf-autotable";
 
@@ -146,9 +148,20 @@ const ResumeVsJds = () => {
 
   return (
     <div className="compare-workspace fade-in-component">
+      {/* 3D Multi-JD Progress Modal */}
+      <AnalysisProgressModal active={loading} mode="multi-jd" />
+
       <div className="score-card compare-inputs-panel">
         <h2>Resume vs Multiple Job Descriptions</h2>
         <p className="auth-subtitle">Rank a single candidate profile against multiple corporate job requisitions simultaneously</p>
+
+        {/* 3D Neural Alignment Workspace */}
+        <ResumeVsJdsWorkspace
+          resumeFile={resumeFile}
+          jdFiles={jdFiles}
+          isMatching={loading}
+          result={result}
+        />
 
         <div className="compare-upload-grid">
           <PremiumFileDropzone

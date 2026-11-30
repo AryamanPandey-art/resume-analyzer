@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import axios from "axios";
 import PremiumFileDropzone from "./PremiumFileDropzone";
 import RadarChartComponent from "./RadarChartComponent";
+import ResumeVsResumeWorkspace from "./motion/ResumeVsResumeWorkspace";
 import { downloadComparisonPdf } from "../utils/pdf/downloadComparisonPdf";
 
 const ResumeVsResume = () => {
@@ -94,6 +95,13 @@ const ResumeVsResume = () => {
       <div className="score-card compare-inputs-panel">
         <h2>Side-by-Side Candidate Evaluator</h2>
         <p className="auth-subtitle">Compare two candidate profiles directly against target role specifications</p>
+
+        {/* 3D Comparative Intelligence Scene */}
+        <ResumeVsResumeWorkspace
+          fileA={fileA}
+          fileB={fileB}
+          isComparing={loading}
+        />
 
         <div className="compare-upload-grid">
           <PremiumFileDropzone

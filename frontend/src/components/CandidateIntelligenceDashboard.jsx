@@ -1,6 +1,33 @@
 import React, { useState, useEffect } from "react";
 import ExplainableAts from "./ExplainableAts";
+import ScoreOrb from "./motion/ScoreOrb";
+import ReferenceAnalysisResults from "./ReferenceAnalysisResults";
 import { CheckCircle, AlertTriangle, XCircle, TrendingUp, BarChart3, Target, Award, ArrowRight, Sparkles } from "lucide-react";
+
+// Animated counter helper
+const AnimatedScoreValue = ({ targetValue = 0, isPercentage = false, duration = 1100 }) => {
+  const [val, setVal] = useState(0);
+
+  useEffect(() => {
+    let start = 0;
+    const end = Math.round(targetValue || 0);
+    const startTime = performance.now();
+    let frame;
+
+    const tick = (now) => {
+      const progress = Math.min((now - startTime) / duration, 1);
+      const eased = 1 - Math.pow(1 - progress, 3);
+      setVal(Math.round(start + (end - start) * eased));
+      if (progress < 1) {
+        frame = requestAnimationFrame(tick);
+      }
+    };
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, [targetValue, duration]);
+
+  return <span>{val}{isPercentage ? "%" : ""}</span>;
+};
 
 // Helper components
 const ScoreCard = ({ title, score, subtitle, max = 100, isPercentage = false, trend = null }) => {
@@ -22,7 +49,9 @@ const ScoreCard = ({ title, score, subtitle, max = 100, isPercentage = false, tr
       </div>
       <div>
         <div style={{ display: "flex", alignItems: "baseline", gap: "4px" }}>
-          <span style={{ fontSize: "36px", fontWeight: "bold", color: "#FFF" }}>{score || 0}{isPercentage ? "%" : ""}</span>
+          <span style={{ fontSize: "36px", fontWeight: "bold", color: "#FFF" }}>
+            <AnimatedScoreValue targetValue={score} isPercentage={isPercentage} />
+          </span>
           {max && !isPercentage && <span style={{ color: "#718096", fontSize: "14px" }}>/ {max}</span>}
         </div>
         <p style={{ color: "#718096", fontSize: "12px", marginTop: "8px", fontWeight: 500 }}>{subtitle}</p>
@@ -31,7 +60,16 @@ const ScoreCard = ({ title, score, subtitle, max = 100, isPercentage = false, tr
   );
 };
 
-const ProgressBar = ({ label, percentage }) => {
+const ProgressBar = ({ label, percentage, delay = 0 }) => {
+  const [width, setWidth] = useState(0);
+
+  useEffect(() => {
+    const t = setTimeout(() => {
+      setWidth(percentage || 0);
+    }, delay * 120 + 80);
+    return () => clearTimeout(t);
+  }, [percentage, delay]);
+
   let color = "#34D399";
   if (percentage < 50) color = "#EF4444";
   else if (percentage < 75) color = "#F59E0B";
@@ -40,10 +78,10 @@ const ProgressBar = ({ label, percentage }) => {
     <div style={{ marginBottom: "16px" }}>
       <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "6px" }}>
         <span style={{ fontSize: "14px", fontWeight: 500, color: '#E2E8F0' }}>{label}</span>
-        <span style={{ fontSize: "14px", fontWeight: "bold", color }}>{percentage}%</span>
+        <span style={{ fontSize: "14px", fontWeight: "bold", color }}>{width}%</span>
       </div>
       <div style={{ height: "8px", backgroundColor: "rgba(15, 23, 42, 0.6)", borderRadius: "4px", overflow: "hidden", border: '1px solid #1E293B' }}>
-        <div style={{ height: "100%", width: `${percentage}%`, backgroundColor: color, borderRadius: "4px", transition: "width 1s cubic-bezier(0.4, 0, 0.2, 1)" }} />
+        <div style={{ height: "100%", width: `${width}%`, backgroundColor: color, borderRadius: "4px", transition: "width 0.9s cubic-bezier(0.34, 1.56, 0.64, 1)" }} />
       </div>
     </div>
   );
@@ -198,7 +236,16 @@ const AiFeedbackSection = ({ feedback, loading, onGenerate }) => {
       ) : (
         <div style={{ display: "flex", flexDirection: "column", gap: "20px" }}>
           {parsed["OVERALL ASSESSMENT"] && parsed["OVERALL ASSESSMENT"].length > 0 && (
-            <div style={{ padding: "18px", background: "rgba(139, 92, 246, 0.1)", borderRadius: "12px", border: "1px solid rgba(139, 92, 246, 0.25)" }}>
+            <div
+              className="fade-in-up hover-lift"
+              style={{
+                padding: "18px",
+                background: "rgba(139, 92, 246, 0.1)",
+                borderRadius: "12px",
+                border: "1px solid rgba(139, 92, 246, 0.25)",
+                animation: "fadeInUp 0.4s ease 0.1s both"
+              }}
+            >
               <h4 style={{ color: "#A78BFA", fontSize: "13px", textTransform: "uppercase", letterSpacing: "0.05em", marginBottom: "8px", fontWeight: "700" }}>
                 Executive Assessment
               </h4>
@@ -210,7 +257,16 @@ const AiFeedbackSection = ({ feedback, loading, onGenerate }) => {
 
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))", gap: "16px" }}>
             {parsed["TOP 3 STRENGTHS"] && parsed["TOP 3 STRENGTHS"].length > 0 && (
-              <div style={{ padding: "18px", background: "rgba(52, 211, 153, 0.08)", borderRadius: "12px", border: "1px solid rgba(52, 211, 153, 0.2)" }}>
+              <div
+                className="fade-in-up hover-lift"
+                style={{
+                  padding: "18px",
+                  background: "rgba(52, 211, 153, 0.08)",
+                  borderRadius: "12px",
+                  border: "1px solid rgba(52, 211, 153, 0.2)",
+                  animation: "fadeInUp 0.4s ease 0.25s both"
+                }}
+              >
                 <h4 style={{ color: "#34D399", fontSize: "13px", fontWeight: "700", marginBottom: "10px", textTransform: "uppercase" }}>
                   ✅ Key Strengths
                 </h4>
@@ -223,7 +279,16 @@ const AiFeedbackSection = ({ feedback, loading, onGenerate }) => {
             )}
 
             {parsed["TOP 3 PROBLEMS"] && parsed["TOP 3 PROBLEMS"].length > 0 && (
-              <div style={{ padding: "18px", background: "rgba(239, 68, 68, 0.08)", borderRadius: "12px", border: "1px solid rgba(239, 68, 68, 0.2)" }}>
+              <div
+                className="fade-in-up hover-lift"
+                style={{
+                  padding: "18px",
+                  background: "rgba(239, 68, 68, 0.08)",
+                  borderRadius: "12px",
+                  border: "1px solid rgba(239, 68, 68, 0.2)",
+                  animation: "fadeInUp 0.4s ease 0.38s both"
+                }}
+              >
                 <h4 style={{ color: "#F87171", fontSize: "13px", fontWeight: "700", marginBottom: "10px", textTransform: "uppercase" }}>
                   ❌ Critical Evaluation Issues
                 </h4>
@@ -238,7 +303,16 @@ const AiFeedbackSection = ({ feedback, loading, onGenerate }) => {
 
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))", gap: "16px" }}>
             {parsed["EXACT IMPROVEMENTS"] && parsed["EXACT IMPROVEMENTS"].length > 0 && (
-              <div style={{ padding: "18px", background: "rgba(59, 130, 246, 0.08)", borderRadius: "12px", border: "1px solid rgba(59, 130, 246, 0.2)" }}>
+              <div
+                className="fade-in-up hover-lift"
+                style={{
+                  padding: "18px",
+                  background: "rgba(59, 130, 246, 0.08)",
+                  borderRadius: "12px",
+                  border: "1px solid rgba(59, 130, 246, 0.2)",
+                  animation: "fadeInUp 0.4s ease 0.52s both"
+                }}
+              >
                 <h4 style={{ color: "#60A5FA", fontSize: "13px", fontWeight: "700", marginBottom: "10px", textTransform: "uppercase" }}>
                   🔧 Exact Resume Fixes
                 </h4>
@@ -251,7 +325,16 @@ const AiFeedbackSection = ({ feedback, loading, onGenerate }) => {
             )}
 
             {parsed["MISSING KEYWORDS"] && parsed["MISSING KEYWORDS"].length > 0 && (
-              <div style={{ padding: "18px", background: "rgba(245, 158, 11, 0.08)", borderRadius: "12px", border: "1px solid rgba(245, 158, 11, 0.2)" }}>
+              <div
+                className="fade-in-up hover-lift"
+                style={{
+                  padding: "18px",
+                  background: "rgba(245, 158, 11, 0.08)",
+                  borderRadius: "12px",
+                  border: "1px solid rgba(245, 158, 11, 0.2)",
+                  animation: "fadeInUp 0.4s ease 0.65s both"
+                }}
+              >
                 <h4 style={{ color: "#FBBF24", fontSize: "13px", fontWeight: "700", marginBottom: "10px", textTransform: "uppercase" }}>
                   🔑 Missing / Weak Keywords
                 </h4>
@@ -285,7 +368,15 @@ const AiFeedbackSection = ({ feedback, loading, onGenerate }) => {
   );
 };
 
-export default function CandidateIntelligenceDashboard({ result, history, onNavigate, onGenerateFeedback, loadingFeedback }) {
+export default function CandidateIntelligenceDashboard({
+  result,
+  history,
+  onNavigate,
+  onGenerateFeedback,
+  loadingFeedback,
+  onRebuildResume,
+  isRebuilding
+}) {
   const [activeTab, setActiveTab] = useState("overview");
 
   // Sync with external navigation if needed
@@ -302,22 +393,22 @@ export default function CandidateIntelligenceDashboard({ result, history, onNavi
   );
 
   const {
-    atsScore,
-    matchScore,
-    interviewProbability,
-    strength,
-    skillsScore,
-    projectsScore,
-    sectionsScore,
-    keywordsScore,
-    skills,
-    missingSkills,
-    formattingAnalysis,
-    feedback,
-    suitableRoles,
-    wordCount,
-    projectsCount
-  } = result;
+    atsScore = 0,
+    matchScore = 0,
+    interviewProbability = 0,
+    strength = "",
+    skillsScore = 0,
+    projectsScore = 0,
+    sectionsScore = 0,
+    keywordsScore = 0,
+    skills = [],
+    missingSkills = [],
+    formattingAnalysis = null,
+    feedback = "",
+    suitableRoles = "",
+    wordCount = 0,
+    projectsCount = 0
+  } = result || {};
 
   // Process skills safely
   const safeSkills = Array.isArray(skills) ? skills : [];
@@ -326,11 +417,11 @@ export default function CandidateIntelligenceDashboard({ result, history, onNavi
   // Clean up skill strings (removing "1 candidates" artifacts)
   const cleanSkills = safeSkills.map(s => typeof s === 'string' ? s.replace(/\s*\d+\s*candidates?/i, "").trim() : String(s));
 
-  // Try to determine trend from history
+  // Try to determine trend from history safely
   let atsTrend = null;
   let matchTrend = null;
-  if (history && history.length > 1) {
-    const sorted = [...history].sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+  if (Array.isArray(history) && history.length > 1) {
+    const sorted = [...history].sort((a, b) => new Date(b?.createdAt || 0) - new Date(a?.createdAt || 0));
     if (sorted[0]?.id === result.id && sorted.length > 1) {
       atsTrend = (sorted[0].atsScore || 0) - (sorted[1].atsScore || 0);
       matchTrend = (sorted[0].matchScore || 0) - (sorted[1].matchScore || 0);
@@ -363,6 +454,7 @@ export default function CandidateIntelligenceDashboard({ result, history, onNavi
     <div style={{ display: "flex", flexWrap: "wrap", gap: "8px", marginBottom: "32px", borderBottom: "1px solid #1E293B", paddingBottom: "16px" }}>
       {[
         { id: "overview", label: "📊 Overview" },
+        { id: "rebuild", label: "✨ Improved Resume" },
         { id: "ats", label: "🎯 ATS Score" },
         { id: "explainable", label: "🔍 Explainable ATS" },
         { id: "skills", label: "🧠 Skills Intelligence" },
@@ -397,7 +489,7 @@ export default function CandidateIntelligenceDashboard({ result, history, onNavi
     <div className="candidate-intelligence-dashboard fade-in-component" style={{ maxWidth: "1400px", margin: "0 auto", padding: "0 12px", width: "100%" }}>
 
       {/* Dashboard Header */}
-      <div style={{ marginBottom: "32px" }}>
+      <div style={{ marginBottom: "28px" }}>
         <h2 style={{ fontSize: "32px", fontWeight: "bold", marginBottom: "8px", background: "linear-gradient(90deg, #F8FAFC, #94A3B8)", WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent", display: 'flex', alignItems: 'center', gap: '12px' }}>
           <Target size={32} color="#60A5FA" /> Your Resume Intelligence
         </h2>
@@ -411,7 +503,7 @@ export default function CandidateIntelligenceDashboard({ result, history, onNavi
           <div style={{ width: "1px", height: "30px", background: "#1E293B" }} />
           <div>
             <span style={{ fontSize: "11px", color: "#64748B", textTransform: "uppercase", letterSpacing: "0.05em", fontWeight: 600 }}>Target Role</span>
-            <div style={{ fontWeight: 600, color: "#F1F5F9", fontSize: "15px", marginTop: "4px" }}>{result.jobDescription ? "Custom Requisition" : (suitableRoles?.split(",")[0] || "General Software Engineer")}</div>
+            <div style={{ fontWeight: 600, color: "#F1F5F9", fontSize: "15px", marginTop: "4px" }}>{result.jobDescription ? "Custom Requisition" : (typeof suitableRoles === "string" && suitableRoles.trim() ? suitableRoles.split(",")[0] : "General Software Engineer")}</div>
           </div>
           <div style={{ width: "1px", height: "30px", background: "#1E293B" }} />
           <div>
@@ -420,6 +512,32 @@ export default function CandidateIntelligenceDashboard({ result, history, onNavi
               {atsScore > 75 ? <CheckCircle size={16} /> : (atsScore > 50 ? <AlertTriangle size={16} /> : <XCircle size={16} />)}
               {atsScore > 75 ? "Competitive" : (atsScore > 50 ? "Needs Optimization" : "Critical Revision Required")}
             </div>
+          </div>
+        </div>
+
+        {/* Major AI Resume Rebuilder CTA Hero Banner */}
+        <div className="rebuilder-hero-banner card hover-lift">
+          <div className="rebuilder-hero-left">
+            <div className="rebuilder-tag">
+              <Sparkles size={14} color="#A78BFA" />
+              <span>AI RESUME REBUILDER</span>
+            </div>
+            <h3 className="rebuilder-title">
+              Turn This Audit Into a Complete, ATS-Optimized Resume
+            </h3>
+            <p className="rebuilder-sub">
+              Our intelligence engine autonomously rewrites weak bullets into STAR metrics, fixes formatting, injects missing role keywords, and runs automated ATS verification.
+            </p>
+          </div>
+          <div className="rebuilder-hero-right">
+            <button
+              onClick={() => onRebuildResume && onRebuildResume()}
+              disabled={isRebuilding}
+              className="main-process-button rebuilder-main-btn"
+            >
+              <Sparkles size={18} />
+              <span>{isRebuilding ? "Rebuilding Resume..." : "Generate Improved Resume"}</span>
+            </button>
           </div>
         </div>
       </div>
@@ -431,6 +549,13 @@ export default function CandidateIntelligenceDashboard({ result, history, onNavi
         {/* OVERVIEW TAB */}
         {activeTab === "overview" && (
           <div className="fade-in-component">
+            {/* Reference Screen 9 Fidelity Presentation */}
+            <ReferenceAnalysisResults
+              result={result}
+              onRebuildResume={onRebuildResume}
+              isRebuilding={isRebuilding}
+            />
+
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: "24px", marginBottom: "32px" }}>
               <ScoreCard title="ATS Score" score={atsScore} max={100} subtitle="System parseability & keyword density" trend={atsTrend} />
               <ScoreCard title="Job Match" score={matchScore} isPercentage max={100} subtitle="Alignment with target role" trend={matchTrend} />
@@ -495,16 +620,57 @@ export default function CandidateIntelligenceDashboard({ result, history, onNavi
           </div>
         )}
 
+        {/* REBUILD TAB */}
+        {activeTab === "rebuild" && (
+          <div className="fade-in-component" style={{ padding: "20px 0" }}>
+            <div style={{ maxWidth: "780px", margin: "0 auto", padding: "36px 28px", background: "rgba(15, 23, 42, 0.7)", borderRadius: "20px", border: "1px solid rgba(139, 92, 246, 0.3)", textAlign: "center", boxShadow: "0 20px 40px -15px rgba(0,0,0,0.5)" }}>
+              <div style={{ width: "64px", height: "64px", borderRadius: "16px", background: "rgba(139, 92, 246, 0.15)", border: "1px solid rgba(139, 92, 246, 0.3)", display: "flex", alignItems: "center", justifyContent: "center", margin: "0 auto 20px" }}>
+                <Sparkles size={32} color="#A78BFA" />
+              </div>
+              <h3 style={{ fontSize: "24px", fontWeight: "700", color: "#F8FAFC", marginBottom: "10px" }}>
+                Autonomous AI Resume Rebuilder
+              </h3>
+              <p style={{ color: "#94A3B8", fontSize: "15px", lineHeight: "1.6", maxWidth: "580px", margin: "0 auto 28px" }}>
+                Transforms your uploaded resume by analyzing weaknesses, rewriting bullets into quantified STAR metrics, categorizing technical competencies, and immediately running an automated ATS verification re-score.
+              </p>
+
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: "16px", marginBottom: "32px", textAlign: "left" }}>
+                <div style={{ padding: "16px", background: "rgba(30, 41, 59, 0.5)", borderRadius: "12px", border: "1px solid #1E293B" }}>
+                  <div style={{ fontSize: "13px", fontWeight: "700", color: "#60A5FA", marginBottom: "6px" }}>⚡ STAR Restructuring</div>
+                  <div style={{ fontSize: "12px", color: "#94A3B8" }}>Converts passive tasks into high-impact achievement bullets with % gains.</div>
+                </div>
+
+                <div style={{ padding: "16px", background: "rgba(30, 41, 59, 0.5)", borderRadius: "12px", border: "1px solid #1E293B" }}>
+                  <div style={{ fontSize: "13px", fontWeight: "700", color: "#34D399", marginBottom: "6px" }}>🎯 Keyword Alignment</div>
+                  <div style={{ fontSize: "12px", color: "#94A3B8" }}>Injects missing target role keywords naturally across skills and experience.</div>
+                </div>
+
+                <div style={{ padding: "16px", background: "rgba(30, 41, 59, 0.5)", borderRadius: "12px", border: "1px solid #1E293B" }}>
+                  <div style={{ fontSize: "13px", fontWeight: "700", color: "#FBBF24", marginBottom: "6px" }}>⚖️ Verification Loop</div>
+                  <div style={{ fontSize: "12px", color: "#94A3B8" }}>Scores the rebuilt version with the exact same ATS formulas to confirm delta.</div>
+                </div>
+              </div>
+
+              <button
+                onClick={() => onRebuildResume && onRebuildResume()}
+                disabled={isRebuilding}
+                className="main-process-button"
+                style={{ padding: "14px 32px", fontSize: "16px", margin: "0 auto", display: "inline-flex", alignItems: "center", gap: "10px" }}
+              >
+                <Sparkles size={20} />
+                <span>{isRebuilding ? "Rebuilding Resume..." : "Generate Improved Resume"}</span>
+              </button>
+            </div>
+          </div>
+        )}
+
         {/* ATS SCORE TAB */}
         {activeTab === "ats" && (
           <div className="fade-in-component" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(400px, 1fr))", gap: "32px" }}>
             <div>
               <div className="card" style={{ textAlign: "center", padding: "48px 24px", height: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
-                <div style={{ position: "relative", width: "220px", height: "220px", margin: "0 auto", display: "flex", alignItems: "center", justifyContent: "center", borderRadius: "50%", background: `conic-gradient(${atsScore > 75 ? '#34D399' : (atsScore > 50 ? '#F59E0B' : '#EF4444')} ${atsScore}%, #1E293B ${atsScore}%)`, boxShadow: '0 0 40px rgba(0,0,0,0.2)' }}>
-                  <div style={{ position: "absolute", width: "180px", height: "180px", background: "#0F172A", borderRadius: "50%", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", boxShadow: 'inset 0 4px 10px rgba(0,0,0,0.5)' }}>
-                    <span style={{ fontSize: "56px", fontWeight: "bold", color: "#FFF", lineHeight: 1 }}>{atsScore}</span>
-                    <span style={{ fontSize: "16px", color: "#94A3B8", marginTop: '8px', fontWeight: 500, letterSpacing: '0.05em' }}>/ 100</span>
-                  </div>
+                <div style={{ margin: "0 auto", display: "flex", alignItems: "center", justifyContent: "center" }}>
+                  <ScoreOrb score={atsScore} resultId={result?.id} size={200} strokeWidth={11} label="ATS Score" />
                 </div>
                 <h3 style={{ marginTop: "32px", fontSize: "22px", color: '#F1F5F9' }}>
                   {atsScore > 80 ? "Your resume is highly optimized for ATS." : (atsScore > 60 ? "Your resume needs some optimization." : "Critical formatting/keyword issues detected.")}
@@ -769,7 +935,7 @@ export default function CandidateIntelligenceDashboard({ result, history, onNavi
                     </tr>
                   </thead>
                   <tbody>
-                    {history.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt)).map((h, i, arr) => {
+                    {[...history].sort((a, b) => new Date(b?.createdAt || 0) - new Date(a?.createdAt || 0)).map((h, i, arr) => {
                       const prevScore = i < arr.length - 1 ? arr[i+1].atsScore : null;
                       const trend = prevScore !== null ? h.atsScore - prevScore : 0;
                       return (

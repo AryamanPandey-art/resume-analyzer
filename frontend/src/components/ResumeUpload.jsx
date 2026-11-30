@@ -7,6 +7,7 @@ const ResumeUpload = ({
   resumeFileName,
   resumeText,
   result,
+  resumeExtractionData,
   uploadResume,
   onRemoveResume
 }) => {
@@ -30,6 +31,8 @@ const ResumeUpload = ({
   };
 
   const resumeMetrics = calculateMetrics(resumeText);
+  const sectionsCount = result?.detectedSections?.length ?? resumeExtractionData?.detectedSections?.length ?? null;
+  const skillsCount = result?.skills?.length ?? resumeExtractionData?.skills?.length ?? null;
 
   return (
     <div className="resume-upload-wrapper">
@@ -42,6 +45,8 @@ const ResumeUpload = ({
         files={resumeFileName ? { name: resumeFileName } : null}
         onRemove={onRemoveResume}
         isProcessing={uploadingResume}
+        extractedSectionsCount={sectionsCount}
+        extractedSkillsCount={skillsCount}
       />
 
       {resumeText && (
@@ -57,7 +62,7 @@ const ResumeUpload = ({
             </div>
             <div className="summary-item">
               <span className="summary-val">
-                {result && result.detectedSections ? result.detectedSections.length : "-"}
+                {sectionsCount !== null ? sectionsCount : "-"}
               </span>
               <span className="summary-lbl">Sections</span>
             </div>

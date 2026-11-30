@@ -8,8 +8,8 @@ export default function KnowledgeGraphView() {
   const [graphData, setGraphData] = useState(null);
 
   // Layout bounds
-  const width = 1100;
-  const height = 700;
+  const width = 1250;
+  const height = 750;
 
   // Render & Traversal states
   const [nodes, setNodes] = useState([]);
@@ -90,7 +90,7 @@ export default function KnowledgeGraphView() {
       colA.forEach((node, idx) => {
         positioned.push({
           ...node,
-          x: 110,
+          x: 120,
           y: 60 + (idx + 1) * spacingA
         });
       });
@@ -99,7 +99,7 @@ export default function KnowledgeGraphView() {
       colB.forEach((node, idx) => {
         positioned.push({
           ...node,
-          x: 250,
+          x: 280,
           y: 70 + (idx + 1) * spacingB
         });
       });
@@ -112,7 +112,7 @@ export default function KnowledgeGraphView() {
       projectList.forEach((node, idx) => {
         positioned.push({
           ...node,
-          x: 450,
+          x: 520,
           y: 70 + (idx + 1) * spacing
         });
       });
@@ -125,7 +125,7 @@ export default function KnowledgeGraphView() {
       expList.forEach((node, idx) => {
         positioned.push({
           ...node,
-          x: 690,
+          x: 780,
           y: 70 + (idx + 1) * spacing
         });
       });
@@ -139,7 +139,7 @@ export default function KnowledgeGraphView() {
       eduList.forEach((node, idx) => {
         positioned.push({
           ...node,
-          x: 930,
+          x: 1040,
           y: 60 + (idx + 1) * spacing
         });
       });
@@ -154,7 +154,7 @@ export default function KnowledgeGraphView() {
       certList.forEach((node, idx) => {
         positioned.push({
           ...node,
-          x: 930,
+          x: 1040,
           y: startY + (idx + 1) * spacing
         });
       });
@@ -273,10 +273,10 @@ export default function KnowledgeGraphView() {
           </button>
         </div>
       ) : (
-        <div className="graph-workspace fade-in-component" style={{ display: "flex", gap: "20px" }}>
+        <div className="graph-workspace fade-in-component" style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) 340px", gap: "24px", width: "100%" }}>
 
           {/* Main SVG Container */}
-          <div className="card" style={{ flex: 1, padding: 0, overflow: "hidden", position: "relative" }}>
+          <div className="card" style={{ padding: 0, overflow: "hidden", position: "relative", minWidth: 0 }}>
 
             {/* Visual Legend */}
             <div className="graph-legend" style={{ position: "absolute", top: 12, left: 12, display: "flex", gap: "12px", zIndex: 10, fontSize: "11px" }}>
@@ -377,7 +377,7 @@ export default function KnowledgeGraphView() {
           </div>
 
           {/* Details Sidebar panel */}
-          <div className="graph-sidebar" style={{ width: "350px", display: "flex", flexDirection: "column", gap: "20px" }}>
+          <div className="graph-sidebar" style={{ display: "flex", flexDirection: "column", gap: "20px" }}>
 
             {/* Action panel to switch resumes */}
             <button onClick={() => setGraphData(null)} className="action-toggle-btn secondary-btn" style={{ width: "100%" }}>

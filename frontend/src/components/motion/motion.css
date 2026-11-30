@@ -1,0 +1,797 @@
+/* ==========================================================================
+   AI RESUME INTELLIGENCE - 3D MOTION DESIGN SYSTEM
+   Lightweight, CSS-only hardware-accelerated transforms & keyframes
+   ========================================================================== */
+
+/* 1. Perspective & 3D Document Primitives */
+.intel-doc-3d-wrapper {
+  position: relative;
+  display: inline-block;
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+
+.intel-doc-sheet {
+  width: 100%;
+  max-width: 380px;
+  background: linear-gradient(155deg, rgba(20, 27, 45, 0.98), rgba(12, 17, 28, 0.96));
+  border: 1px solid rgba(59, 130, 246, 0.35);
+  border-radius: 14px;
+  padding: 20px;
+  box-shadow: 0 20px 45px -10px rgba(0, 0, 0, 0.65), 0 0 30px rgba(37, 99, 235, 0.15);
+  position: relative;
+  overflow: hidden;
+  box-sizing: border-box;
+  transform-style: preserve-3d;
+}
+
+.intel-doc-3d-wrapper.mini .intel-doc-sheet {
+  max-width: 220px;
+  padding: 12px;
+  border-radius: 10px;
+}
+
+.intel-doc-3d-wrapper.hero .intel-doc-sheet {
+  max-width: 440px;
+  padding: 24px;
+}
+
+/* Hover & Drag elevation */
+.intel-doc-3d-wrapper.hovered .intel-doc-sheet {
+  border-color: #3B82F6;
+  box-shadow: 0 28px 60px -10px rgba(0, 0, 0, 0.75), 0 0 40px rgba(59, 130, 246, 0.3);
+}
+
+.intel-doc-3d-wrapper.dragging .intel-doc-sheet {
+  border-color: #10B981;
+  box-shadow: 0 35px 70px -10px rgba(0, 0, 0, 0.8), 0 0 45px rgba(16, 185, 129, 0.4);
+}
+
+.intel-doc-3d-wrapper.accelerated .intel-doc-sheet {
+  border-color: #2563EB;
+  box-shadow: 0 35px 80px rgba(37, 99, 235, 0.4), 0 0 50px rgba(37, 99, 235, 0.3);
+}
+
+/* 2. Scanning Laser Beam */
+.scan-beam-wrapper {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 100%;
+  pointer-events: none;
+  z-index: 10;
+  overflow: hidden;
+}
+
+.scan-beam-line {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: #60A5FA;
+  box-shadow: 0 0 12px 2px #3B82F6;
+  animation: scan-vertical 2.6s ease-in-out infinite alternate;
+}
+
+.scan-beam-glow {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 40px;
+  background: linear-gradient(180deg, rgba(59, 130, 246, 0.25) 0%, rgba(59, 130, 246, 0) 100%);
+  animation: scan-vertical-glow 2.6s ease-in-out infinite alternate;
+}
+
+/* Scan Speeds & Intensities */
+.scan-speed-fast .scan-beam-line,
+.scan-speed-fast .scan-beam-glow {
+  animation-duration: 1.1s;
+}
+
+.scan-speed-slow .scan-beam-line,
+.scan-speed-slow .scan-beam-glow {
+  animation-duration: 3.8s;
+}
+
+.scan-intensity-subtle .scan-beam-line {
+  background: rgba(96, 165, 250, 0.6);
+  box-shadow: 0 0 8px 1px rgba(59, 130, 246, 0.4);
+}
+
+.scan-intensity-subtle .scan-beam-glow {
+  opacity: 0.4;
+}
+
+.scan-intensity-high .scan-beam-line {
+  background: #93C5FD;
+  box-shadow: 0 0 20px 4px #2563EB;
+  height: 3px;
+}
+
+.scan-intensity-high .scan-beam-glow {
+  background: linear-gradient(180deg, rgba(37, 99, 235, 0.5) 0%, rgba(37, 99, 235, 0) 100%);
+}
+
+.scan-intensity-gold .scan-beam-line {
+  background: #FBBF24;
+  box-shadow: 0 0 18px 4px #F59E0B;
+}
+
+.scan-intensity-gold .scan-beam-glow {
+  background: linear-gradient(180deg, rgba(245, 158, 11, 0.35) 0%, rgba(245, 158, 11, 0) 100%);
+}
+
+@keyframes scan-vertical {
+  0% {
+    top: 2%;
+    opacity: 0.3;
+  }
+  15% {
+    opacity: 1;
+  }
+  85% {
+    opacity: 1;
+  }
+  100% {
+    top: 96%;
+    opacity: 0.3;
+  }
+}
+
+@keyframes scan-vertical-glow {
+  0% {
+    top: -20px;
+    opacity: 0.2;
+  }
+  15% {
+    opacity: 1;
+  }
+  85% {
+    opacity: 1;
+  }
+  100% {
+    top: calc(96% - 35px);
+    opacity: 0.2;
+  }
+}
+
+/* 3. Document Skeleton & Structure */
+.intel-doc-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 14px;
+}
+
+.intel-doc-title-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.intel-doc-avatar {
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  background: rgba(59, 130, 246, 0.15);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.intel-doc-name-block {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.doc-skeleton-title {
+  height: 8px;
+  background: #F8FAFC;
+  border-radius: 4px;
+  opacity: 0.85;
+}
+
+.doc-skeleton-subtitle {
+  height: 5px;
+  background: rgba(148, 163, 184, 0.5);
+  border-radius: 3px;
+}
+
+.intel-doc-status-badge {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  background: rgba(16, 185, 129, 0.15);
+  border: 1px solid rgba(16, 185, 129, 0.35);
+  padding: 3px 8px;
+  border-radius: 12px;
+}
+
+.doc-live-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #10B981;
+  box-shadow: 0 0 6px #10B981;
+  animation: pulse-dot 1.8s infinite;
+}
+
+.doc-status-text {
+  font-size: 10px;
+  font-weight: 700;
+  color: #34D399;
+  letter-spacing: 0.04em;
+}
+
+.intel-doc-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.doc-skeleton-section {
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.02);
+  border: 1px solid rgba(255, 255, 255, 0.04);
+  transition: all 0.3s ease;
+}
+
+.doc-skeleton-section.section-highlight {
+  background: rgba(59, 130, 246, 0.12);
+  border-color: rgba(59, 130, 246, 0.4);
+  transform: translateZ(10px);
+}
+
+.doc-section-heading {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+
+.heading-text {
+  font-size: 10px;
+  font-weight: 700;
+  color: #93C5FD;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.heading-sub {
+  font-size: 9px;
+  color: #10B981;
+  font-weight: 600;
+}
+
+.doc-skeleton-line {
+  height: 5px;
+  background: rgba(148, 163, 184, 0.25);
+  border-radius: 3px;
+  margin-bottom: 5px;
+}
+
+.doc-skeleton-line.w-90 { width: 90%; }
+.doc-skeleton-line.w-85 { width: 85%; }
+.doc-skeleton-line.w-80 { width: 80%; }
+.doc-skeleton-line.w-75 { width: 75%; }
+.doc-skeleton-line.w-70 { width: 70%; }
+.doc-skeleton-line.w-60 { width: 60%; }
+
+.doc-skill-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.mini-skill-pill {
+  font-size: 9px;
+  font-weight: 600;
+  color: #E2E8F0;
+  background: rgba(59, 130, 246, 0.2);
+  border: 1px solid rgba(59, 130, 246, 0.35);
+  padding: 1px 6px;
+  border-radius: 4px;
+}
+
+.doc-bullet-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+/* 4. Intelligence Hologram Nodes */
+.intel-node-primitive {
+  position: absolute;
+  z-index: 20;
+  transform-style: preserve-3d;
+  transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.3s ease;
+  pointer-events: none;
+}
+
+.intel-node-content {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: rgba(15, 23, 42, 0.94);
+  backdrop-filter: blur(8px);
+  border: 1px solid var(--node-color, #3B82F6);
+  padding: 6px 12px;
+  border-radius: 12px;
+  box-shadow: 0 8px 24px -4px rgba(0, 0, 0, 0.6), 0 0 16px -2px var(--node-color, #3B82F6);
+  white-space: nowrap;
+}
+
+.intel-node-text {
+  display: flex;
+  flex-direction: column;
+}
+
+.intel-node-label {
+  font-size: 10px;
+  font-weight: 700;
+  color: #E2E8F0;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.intel-node-value {
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--node-color, #3B82F6);
+}
+
+.intel-node-beacon {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  box-shadow: 0 0 8px var(--node-color, #3B82F6);
+  animation: pulse-dot 1.6s infinite;
+}
+
+.intel-node-primitive.converging {
+  transform: translate3d(0, 0, 0) scale(0.6) !important;
+  opacity: 0;
+}
+
+/* 5. Animated Data Connections */
+.data-path-animated {
+  animation: data-dash 1.4s linear infinite;
+}
+
+@keyframes data-dash {
+  to {
+    stroke-dashoffset: -16;
+  }
+}
+
+/* 6. Document Assembly Scene (Rebuilder) */
+.doc-assembly-scene {
+  width: 100%;
+  max-width: 440px;
+  margin: 0 auto;
+  perspective: 1200px;
+  position: relative;
+  min-height: 260px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.doc-assembly-stack {
+  width: 100%;
+  background: rgba(15, 23, 42, 0.95);
+  border: 1px solid rgba(139, 92, 246, 0.35);
+  border-radius: 16px;
+  padding: 20px;
+  transform-style: preserve-3d;
+  transform: rotateX(12deg) rotateY(-8deg);
+  transition: all 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6), 0 0 30px rgba(139, 92, 246, 0.2);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  position: relative;
+}
+
+.doc-assembly-stack.is-assembled {
+  transform: rotateX(0deg) rotateY(0deg) scale(1.02);
+  border-color: #10B981;
+  box-shadow: 0 25px 60px rgba(0, 0, 0, 0.7), 0 0 40px rgba(16, 185, 129, 0.3);
+}
+
+.assembly-layer {
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: rgba(30, 41, 59, 0.5);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  transition: all 0.4s ease;
+  transform-style: preserve-3d;
+}
+
+.layer-inner-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 6px;
+}
+
+.assembly-label {
+  font-size: 11px;
+  font-weight: 700;
+  color: #E2E8F0;
+}
+
+.assembly-status {
+  font-size: 10px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 6px;
+}
+
+.assembly-status.amber {
+  background: rgba(245, 158, 11, 0.15);
+  color: #FBBF24;
+}
+
+.assembly-status.blue {
+  background: rgba(59, 130, 246, 0.15);
+  color: #60A5FA;
+}
+
+.assembly-status.purple {
+  background: rgba(139, 92, 246, 0.15);
+  color: #C084FC;
+}
+
+.assembly-status.green {
+  background: rgba(16, 185, 129, 0.15);
+  color: #34D399;
+}
+
+.assembly-badge.success {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 10px;
+  color: #34D399;
+  font-weight: 700;
+  background: rgba(16, 185, 129, 0.15);
+  padding: 2px 8px;
+  border-radius: 6px;
+}
+
+.assembly-verification-halo {
+  position: absolute;
+  bottom: -15px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: rgba(16, 185, 129, 0.95);
+  color: #FFFFFF;
+  padding: 8px 18px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 700;
+  box-shadow: 0 10px 30px rgba(16, 185, 129, 0.5);
+  z-index: 30;
+}
+
+/* 7. Keyframes & Pulses */
+@keyframes pulse-dot {
+  0%, 100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  50% {
+    transform: scale(1.4);
+    opacity: 0.6;
+  }
+}
+
+/* 8. Light Mode Adaptations */
+[data-theme="light"] .intel-doc-sheet {
+  background: #FFFFFF;
+  border-color: #D9E1EA;
+  box-shadow: 0 20px 45px -10px rgba(15, 23, 42, 0.08), 0 0 25px rgba(37, 99, 235, 0.08);
+}
+
+[data-theme="light"] .doc-skeleton-title {
+  background: #1E293B;
+}
+
+[data-theme="light"] .doc-skeleton-line {
+  background: #E2E8F0;
+}
+
+[data-theme="light"] .intel-node-content {
+  background: #FFFFFF;
+  border-color: var(--node-color, #2563EB);
+  box-shadow: 0 8px 24px -4px rgba(15, 23, 42, 0.12), 0 0 14px -2px var(--node-color, #2563EB);
+}
+
+[data-theme="light"] .intel-node-label {
+  color: #475569;
+}
+
+[data-theme="light"] .doc-assembly-stack {
+  background: #FFFFFF;
+  border-color: #CBD5E1;
+  box-shadow: 0 20px 45px rgba(15, 23, 42, 0.1);
+}
+
+[data-theme="light"] .assembly-layer {
+  background: #F8FAFC;
+  border-color: #E2E8F0;
+}
+
+[data-theme="light"] .assembly-label {
+  color: #1E293B;
+}
+
+/* 9. Accessibility: prefers-reduced-motion */
+@media (prefers-reduced-motion: reduce) {
+  .intel-doc-sheet,
+  .intel-node-primitive,
+  .doc-assembly-stack,
+  .assembly-layer,
+  .document-materialize {
+    transform: none !important;
+    transition: opacity 0.2s ease !important;
+    animation: none !important;
+  }
+
+  .scan-beam-line,
+  .scan-beam-glow,
+  .data-path-animated,
+  .doc-live-dot,
+  .intel-node-beacon,
+  .ambient-particle {
+    animation: none !important;
+  }
+}
+
+/* 10. Ambient Particles & Transitions */
+.ambient-particle {
+  position: absolute;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  filter: blur(1px);
+  animation: particle-float 4s ease-in-out infinite alternate;
+}
+
+.ambient-particle.p1 { animation-delay: 0s; }
+.ambient-particle.p2 { animation-delay: 1s; }
+.ambient-particle.p3 { animation-delay: 2s; }
+.ambient-particle.p4 { animation-delay: 3s; }
+
+@keyframes particle-float {
+  0% { transform: translateY(0px) scale(0.9); opacity: 0.3; }
+  50% { transform: translateY(-8px) scale(1.3); opacity: 0.7; }
+  100% { transform: translateY(6px) scale(1); opacity: 0.4; }
+}
+
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.fade-in-up {
+  animation: fadeInUp 0.4s ease both;
+}
+
+@keyframes documentMaterialize {
+  0% {
+    opacity: 0;
+    transform: scale(0.96) translateY(14px);
+    box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
+  }
+}
+
+.document-materialize {
+  animation: documentMaterialize 0.55s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+/* 11. Theme-Adaptive Dropzone Motion & Styling */
+.premium-dropzone {
+  background: rgba(15, 23, 42, 0.45);
+  border: 2px dashed rgba(148, 163, 184, 0.25);
+  color: #F8FAFC;
+}
+
+.premium-dropzone.hovered-zone,
+.premium-dropzone:hover {
+  background: rgba(59, 130, 246, 0.08);
+  border-color: #3B82F6;
+}
+
+.premium-dropzone-title {
+  color: #F8FAFC;
+}
+
+.premium-dropzone-primary-text {
+  color: #E2E8F0;
+}
+
+.premium-dropzone-subtitle {
+  color: #94A3B8;
+}
+
+.premium-dropzone-chip {
+  background: rgba(15, 23, 42, 0.85);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  color: #F8FAFC;
+}
+
+.premium-dropzone .dropzone-icon-circle {
+  background: rgba(255, 255, 255, 0.04);
+}
+
+/* Light Theme Overrides */
+[data-theme="light"] .premium-dropzone {
+  background: #EEF4FF !important;
+  border: 2px dashed #93C5FD !important;
+  color: #172033 !important;
+}
+
+[data-theme="light"] .premium-dropzone.hovered-zone,
+[data-theme="light"] .premium-dropzone:hover {
+  background: #E0ECFF !important;
+  border-color: #2563EB !important;
+  box-shadow: 0 12px 28px rgba(37, 99, 235, 0.12) !important;
+}
+
+[data-theme="light"] .premium-dropzone-title {
+  color: #172033 !important;
+}
+
+[data-theme="light"] .premium-dropzone-primary-text {
+  color: #172033 !important;
+}
+
+[data-theme="light"] .premium-dropzone-subtitle {
+  color: #64748B !important;
+}
+
+[data-theme="light"] .premium-dropzone-chip {
+  background: #FFFFFF !important;
+  border: 1px solid #D9E1EA !important;
+  color: #172033 !important;
+}
+
+[data-theme="light"] .premium-dropzone-filename {
+  color: #172033 !important;
+}
+
+[data-theme="light"] .premium-dropzone .dropzone-icon-circle {
+  background: #DBEAFE !important;
+}
+
+/* 12. Analysis Workspace Motion & Light Theme Rules */
+.app-header.app-hero-with-scene {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  text-align: left;
+  margin-bottom: 32px;
+  flex-wrap: wrap;
+}
+
+.hero-text-block {
+  flex: 1 1 380px;
+}
+
+@media (max-width: 768px) {
+  .app-header.app-hero-with-scene {
+    flex-direction: column;
+    text-align: center;
+  }
+}
+
+.single-resume-visual-workspace,
+.resume-vs-resume-workspace,
+.resume-vs-jds-workspace,
+.leaderboard-visual-workspace {
+  transition: background 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease;
+}
+
+/* Light Theme Overrides for Workspaces */
+[data-theme="light"] .single-resume-visual-workspace,
+[data-theme="light"] .resume-vs-resume-workspace,
+[data-theme="light"] .resume-vs-jds-workspace,
+[data-theme="light"] .leaderboard-visual-workspace {
+  background: #F8FAFC !important;
+  border-color: #D9E1EA !important;
+  box-shadow: 0 4px 16px rgba(23, 32, 51, 0.04) !important;
+}
+
+[data-theme="light"] .hero-intel-doc,
+[data-theme="light"] .intel-doc-card-single,
+[data-theme="light"] .bridge-doc-card,
+[data-theme="light"] .vs-doc-card,
+[data-theme="light"] .central-resume-doc,
+[data-theme="light"] .leaderboard-top-jd-card,
+[data-theme="light"] .candidate-mini-card,
+[data-theme="light"] .uploaded-doc-preview-card {
+  background: #FFFFFF !important;
+  border-color: #D9E1EA !important;
+  box-shadow: 0 8px 24px rgba(23, 32, 51, 0.06) !important;
+}
+
+[data-theme="light"] .hero-intel-pill {
+  background: #FFFFFF !important;
+  border-color: #D9E1EA !important;
+  box-shadow: 0 2px 8px rgba(23, 32, 51, 0.08) !important;
+}
+
+[data-theme="light"] .intel-doc-card-single span,
+[data-theme="light"] .bridge-doc-card p,
+[data-theme="light"] .vs-doc-card span,
+[data-theme="light"] .central-resume-doc span,
+[data-theme="light"] .leaderboard-top-jd-card p,
+[data-theme="light"] .candidate-mini-card span,
+[data-theme="light"] .uploaded-doc-preview-card h4 {
+  color: #172033 !important;
+}
+
+[data-theme="light"] .satellite-jd-card {
+  background: #FFFFFF !important;
+  border-color: #D9E1EA !important;
+}
+
+[data-theme="light"] .satellite-jd-card span {
+  color: #172033 !important;
+}
+
+/* Tab Workspace View Transitions (Requirement 12) */
+.tab-workspace-view {
+  animation: modeWorkspaceFadeIn 0.4s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes modeWorkspaceFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.995);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* Score Orb Theme Styling (Requirement 8) */
+[data-theme="light"] .theme-score-orb {
+  --score-track-color: rgba(226, 232, 240, 0.8);
+  --score-num-color: #0F172A;
+  --score-label-color: #64748B;
+}
+
+[data-theme="dark"] .theme-score-orb {
+  --score-track-color: rgba(255, 255, 255, 0.08);
+  --score-num-color: #F8FAFC;
+  --score-label-color: #94A3B8;
+}
+
+
+

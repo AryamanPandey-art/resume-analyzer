@@ -28,16 +28,20 @@ public class StructuredResumeParser {
     private static final Pattern PORTFOLIO_PATTERN = Pattern.compile(
             "\\b(?:https?://)?(?:www\\.)?([a-zA-Z0-9_-]+\\.[a-z]{2,6})(?:/[a-zA-Z0-9_.-]*)*/?\\b", Pattern.CASE_INSENSITIVE
     );
+    private static final Pattern ACADEMIC_DEGREE_PATTERN = Pattern.compile(
+            "\\b(?:B\\.Tech|M\\.Tech|B\\.E|M\\.E|B\\.Sc|M\\.Sc|Ph\\.D|B\\.A|M\\.A|B\\.Com|M\\.Com|B\\.CA|M\\.CA|Class XII|Class X|SRM|IIIT|NIT|IIT)\\b",
+            Pattern.CASE_INSENSITIVE
+    );
 
     // Section Header keywords mapped to list of variations
     private static final Map<String, List<String>> SECTION_KEYWORDS = new LinkedHashMap<>();
     static {
         SECTION_KEYWORDS.put("summary", Arrays.asList("summary", "professional summary", "about me", "profile", "objective", "career objective"));
-        SECTION_KEYWORDS.put("skills", Arrays.asList("skills", "technical skills", "core competencies", "technologies", "key skills", "expertise"));
+        SECTION_KEYWORDS.put("skills", Arrays.asList("skills", "technical skills", "core competencies", "technologies", "key skills", "expertise", "relevant coursework"));
         SECTION_KEYWORDS.put("experience", Arrays.asList("experience", "work experience", "professional experience", "employment history", "work history", "internships"));
         SECTION_KEYWORDS.put("projects", Arrays.asList("projects", "academic projects", "personal projects", "key projects"));
         SECTION_KEYWORDS.put("education", Arrays.asList("education", "academic background", "academic qualifications", "qualification"));
-        SECTION_KEYWORDS.put("certifications", Arrays.asList("certifications", "credentials", "licenses", "courses"));
+        SECTION_KEYWORDS.put("certifications", Arrays.asList("certifications", "achievements & certifications", "certifications & achievements", "credentials", "licenses", "courses"));
         SECTION_KEYWORDS.put("achievements", Arrays.asList("achievements", "awards", "honors", "accomplishments"));
         SECTION_KEYWORDS.put("languages", Arrays.asList("languages", "language proficiency"));
     }
@@ -162,11 +166,17 @@ public class StructuredResumeParser {
         String cleanText = EMAIL_PATTERN.matcher(text).replaceAll(" ");
         Matcher matcher = PORTFOLIO_PATTERN.matcher(cleanText);
         while (matcher.find()) {
-            String match = matcher.group();
-            // Filter out common false positives
-            if (match.toLowerCase().contains("github.com")
-                    || match.toLowerCase().contains("linkedin.com")
-                    || COMMON_FALSE_DOMAINS.matcher(match).find()) {
+            String match = matcher.group().trim();
+            String lower = match.toLowerCase();
+
+            // Filter out common false positives and degree names
+            if (lower.contains("github.com")
+                    || lower.contains("linkedin.com")
+                    || COMMON_FALSE_DOMAINS.matcher(match).find()
+                    || ACADEMIC_DEGREE_PATTERN.matcher(match).find()
+                    || lower.contains("b.tech")
+                    || lower.contains("m.tech")
+                    || lower.contains("class")) {
                 continue;
             }
             String url = match;
@@ -248,7 +258,8 @@ public class StructuredResumeParser {
                     if (lineLower.equals(variation)
                             || lineLower.startsWith(variation + " ")
                             || lineLower.equals(variation + ":")
-                            || lineLower.startsWith(variation + " :")) {
+                            || lineLower.startsWith(variation + " :")
+                            || lineLower.startsWith(variation + ":")) {
                         matchedSection = entry.getKey();
                         break;
                     }
@@ -265,6 +276,13 @@ public class StructuredResumeParser {
                 }
                 currentSection = matchedSection;
                 sectionBuffer = new StringBuilder();
+                int colonIdx = line.indexOf(':');
+                if (colonIdx != -1 && colonIdx < line.length() - 1) {
+                    String inlineContent = line.substring(colonIdx + 1).trim();
+                    if (!inlineContent.isEmpty()) {
+                        sectionBuffer.append(inlineContent).append("\n");
+                    }
+                }
             } else {
                 if (currentSection != null) {
                     sectionBuffer.append(line).append("\n");

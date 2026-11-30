@@ -43,7 +43,7 @@ public class SecurityConfig {
             .authorizeHttpRequests(auth -> auth
                 .dispatcherTypeMatchers(jakarta.servlet.DispatcherType.ERROR).permitAll()
                 .requestMatchers("/api/auth/**").permitAll()
-                .requestMatchers("/api/resume/upload", "/api/resume/upload-job", "/api/resume/analyze", "/api/resume/feedback").permitAll()
+                .requestMatchers("/api/resume/upload", "/api/resume/upload-job", "/api/resume/analyze", "/api/resume/feedback", "/api/resume/rebuild").permitAll()
                 .requestMatchers("/api/v2/resume/parse", "/api/v2/resume/explain", "/api/v2/resume/recruiter-insights", "/api/v2/resume/knowledge-graph", "/api/v2/recruitment/dashboard").permitAll()
                 .requestMatchers("/api/resume/compare/resumes", "/api/resume/compare/jds", "/api/resume/compare/candidates").permitAll()
                 .requestMatchers("/api/resume/history/**", "/api/resume/history").authenticated()

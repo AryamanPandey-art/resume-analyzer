@@ -9,6 +9,7 @@ import com.aryaman.resume_analyzer.repository.ResumeAnalysisRepository;
 import com.aryaman.resume_analyzer.repository.UserRepository;
 import com.aryaman.resume_analyzer.service.AIService;
 import com.aryaman.resume_analyzer.service.PdfService;
+import com.aryaman.resume_analyzer.service.ResumeRebuildService;
 import com.aryaman.resume_analyzer.service.ResumeService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -21,7 +22,6 @@ import java.util.stream.Collectors;
 import java.util.concurrent.CompletableFuture;
 
 @RestController
-@CrossOrigin(origins = "http://localhost:5173")
 @RequestMapping("/api/resume")
 public class ResumeController {
 
@@ -30,19 +30,22 @@ public class ResumeController {
     private final AIService aiService;
     private final UserRepository userRepository;
     private final ResumeAnalysisRepository resumeAnalysisRepository;
+    private final ResumeRebuildService resumeRebuildService;
 
     public ResumeController(
             ResumeService resumeService,
             PdfService pdfService,
             AIService aiService,
             UserRepository userRepository,
-            ResumeAnalysisRepository resumeAnalysisRepository) {
+            ResumeAnalysisRepository resumeAnalysisRepository,
+            ResumeRebuildService resumeRebuildService) {
 
         this.resumeService = resumeService;
         this.pdfService = pdfService;
         this.aiService = aiService;
         this.userRepository = userRepository;
         this.resumeAnalysisRepository = resumeAnalysisRepository;
+        this.resumeRebuildService = resumeRebuildService;
     }
 
     private User getCurrentUser() {
@@ -338,5 +341,15 @@ public class ResumeController {
 
         resumeAnalysisRepository.delete(analysis);
         return ResponseEntity.ok("Analysis deleted successfully");
+    }
+
+    @PostMapping("/rebuild")
+    public ResponseEntity<com.aryaman.resume_analyzer.dto.ResumeRebuildResponseDTO> rebuildResume(
+            @RequestBody com.aryaman.resume_analyzer.dto.ResumeRebuildRequestDTO request) {
+        if (request == null || request.getResumeText() == null || request.getResumeText().trim().length() < 20) {
+            return ResponseEntity.badRequest().build();
+        }
+        com.aryaman.resume_analyzer.dto.ResumeRebuildResponseDTO response = resumeRebuildService.rebuildResume(request);
+        return ResponseEntity.ok(response);
     }
 }

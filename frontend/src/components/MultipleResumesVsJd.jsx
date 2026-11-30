@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import axios from "axios";
 import PremiumFileDropzone from "./PremiumFileDropzone";
+import MultipleResumesVsJdWorkspace from "./motion/MultipleResumesVsJdWorkspace";
 import { jsPDF } from "jspdf";
 import autoTable from "jspdf-autotable";
 
@@ -218,6 +219,14 @@ const MultipleResumesVsJd = () => {
       <div className="score-card compare-inputs-panel">
         <h2>Multiple Resumes vs Job Description</h2>
         <p className="auth-subtitle">Rank many candidates side-by-side against a single job requisition requirements profile</p>
+
+        {/* 3D Multi-Candidate Requisition Leaderboard Workspace */}
+        <MultipleResumesVsJdWorkspace
+          jdFile={jdFile}
+          resumeFiles={resumeFiles}
+          isRanking={loading}
+          result={result}
+        />
 
         <div className="compare-upload-grid">
           <PremiumFileDropzone

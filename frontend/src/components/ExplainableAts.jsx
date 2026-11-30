@@ -86,7 +86,7 @@ export default function ExplainableAts() {
   const isFormValid = !!file && jobDescription.trim().length > 10;
 
   return (
-    <div className="explainable-ats-root" style={{ width: "100%", maxWidth: "1200px", margin: "0 auto" }}>
+    <div className="explainable-ats-root" style={{ width: "100%", margin: "0 auto" }}>
       <div className="section-title-wrapper" style={{ marginBottom: "28px" }}>
         <h2 style={{ fontSize: "28px", fontWeight: "bold", display: "flex", alignItems: "center", gap: "10px", color: "#F8FAFC" }}>
           <Layers color="#60A5FA" size={28} /> Explainable ATS Audit Engine

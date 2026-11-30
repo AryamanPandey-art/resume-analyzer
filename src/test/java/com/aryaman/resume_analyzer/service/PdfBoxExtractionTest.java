@@ -33,10 +33,9 @@ public class PdfBoxExtractionTest {
                 PDFTextStripper stripper = new PDFTextStripper();
                 stripper.setSortByPosition(true);
                 String text = stripper.getText(doc);
-                System.out.println("=== PDF: " + f.getName() + " ===");
-                System.out.println("Pages: " + doc.getNumberOfPages() + ", Extracted char count: " + text.trim().length());
-                String snippet = text.trim().length() > 200 ? text.trim().substring(0, 200) : text.trim();
-                System.out.println("Snippet: " + snippet.replace("\n", " "));
+                if (f.getName().contains("Maitri")) {
+                    System.out.println("FULL TEXT FOR MAITRI:\n" + text + "\n=================");
+                }
             } catch (Exception e) {
                 System.out.println("Error reading " + f.getName() + ": " + e.getMessage());
             }

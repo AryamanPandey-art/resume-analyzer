@@ -13,6 +13,17 @@ import RecruiterDashboard from "./components/RecruiterDashboard";
 import ExplainableAts from "./components/ExplainableAts";
 import KnowledgeGraphView from "./components/KnowledgeGraphView";
 import RecruiterInsightsView from "./components/RecruiterInsightsView";
+import ThemeToggle from "./components/ThemeToggle";
+import AnalysisProgressModal from "./components/AnalysisProgressModal";
+import GenerationProgressModal from "./components/GenerationProgressModal";
+import GeneratedResumeStudio from "./components/GeneratedResumeStudio";
+import HeroIntelligenceScene from "./components/motion/HeroIntelligenceScene";
+import SingleResumeVisualWorkspace from "./components/motion/SingleResumeVisualWorkspace";
+import ModeTransitionScene from "./components/motion/ModeTransitionScene";
+import ModeSelectionModal from "./components/ModeSelectionModal";
+import LandingPage from "./components/LandingPage";
+import ErrorBoundary from "./components/ErrorBoundary";
+import AIIntelligencePipeline from "./components/motion/AIIntelligencePipeline";
 import { useState, useRef, useEffect, useCallback } from "react";
 import axios from "axios";
 import { downloadAtsReportPdf } from "./utils/pdf/downloadAtsReportPdf.js";
@@ -30,6 +41,20 @@ axios.interceptors.request.use(
     return config;
   },
   (error) => {
+    return Promise.reject(error);
+  }
+);
+
+axios.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    if (error.response && (error.response.status === 401 || error.response.status === 403)) {
+      if (localStorage.getItem("token")) {
+        localStorage.removeItem("token");
+        localStorage.removeItem("username");
+        localStorage.removeItem("email");
+      }
+    }
     return Promise.reject(error);
   }
 );
@@ -52,7 +77,15 @@ const fetchHistoryApi = async (setHistory, setHistoryLoading) => {
 };
 
 function App() {
-  // Authentication & View states
+  // Theme state: dark (default) or light (Document Intelligence Canvas)
+  const [theme, setTheme] = useState(() => localStorage.getItem("theme") || "dark");
+
+  // Rebuilder states
+  const [rebuilding, setRebuilding] = useState(false);
+  const [rebuildData, setRebuildData] = useState(null);
+  const [showRebuildStudio, setShowRebuildStudio] = useState(false);
+
+  // Authentication & View states (Default to dashboard for optional guest authentication)
   const [user, setUser] = useState(() => {
     const token = localStorage.getItem("token");
     const username = localStorage.getItem("username");
@@ -60,16 +93,38 @@ function App() {
     return token ? { token, username, email } : null;
   });
 
-  const [view, setView] = useState(() => {
-    return localStorage.getItem("token") ? "dashboard" : "login";
-  });
+  const [view, setView] = useState("dashboard");
+
+  // Sync theme attribute on document root
+  useEffect(() => {
+    document.documentElement.setAttribute("data-theme", theme);
+    localStorage.setItem("theme", theme);
+  }, [theme]);
+
+  const toggleTheme = () => {
+    setTheme(prev => prev === "dark" ? "light" : "dark");
+  };
+
+  const handleContinueAsGuest = () => {
+    setView("dashboard");
+  };
 
   // Active dashboard tab state (audit, compare-resumes, compare-jds, leaderboard)
   const [tab, setTab] = useState("audit");
 
   // Recruiter Dashboard View and tabs
   const [mode, setMode] = useState("candidate"); // candidate, recruiter
+  const [modeTransition, setModeTransition] = useState(null); // to-recruiter, to-candidate
   const [recruiterTab, setRecruiterTab] = useState("dashboard"); // dashboard, explain, graph, insights
+  const [showModeModal, setShowModeModal] = useState(false);
+
+  const handleToggleMode = () => {
+    const nextMode = mode === "candidate" ? "recruiter" : "candidate";
+    setModeTransition(nextMode === "recruiter" ? "to-recruiter" : "to-candidate");
+    setTimeout(() => {
+      setMode(nextMode);
+    }, 380);
+  };
 
   // History tracking state
   const [history, setHistory] = useState([]);
@@ -79,6 +134,7 @@ function App() {
   const [resumeText, setResumeText] = useState("");
   const [jobDescription, setJobDescription] = useState("");
 
+  const [resumeExtractionData, setResumeExtractionData] = useState(null);
   const [resumeUploaded, setResumeUploaded] = useState(false);
   const [jobUploaded, setJobUploaded] = useState(false);
 
@@ -87,6 +143,7 @@ function App() {
 
   const [analyzing, setAnalyzing] = useState(false);
   const [analyzingStep, setAnalyzingStep] = useState("");
+  const [analysisError, setAnalysisError] = useState(null);
   const [loadingFeedback, setLoadingFeedback] = useState(false);
   const [generatingPdf, setGeneratingPdf] = useState(false);
 
@@ -114,20 +171,12 @@ function App() {
   // Auth Action handlers
   const handleLoginSuccess = (userData) => {
     setUser(userData);
-    setShow3DTransition(true);
-    setTimeout(() => {
-      setShow3DTransition(false);
-      setView("dashboard");
-    }, 4000);
+    setView("dashboard");
   };
 
   const handleRegisterSuccess = (userData) => {
     setUser(userData);
-    setShow3DTransition(true);
-    setTimeout(() => {
-      setShow3DTransition(false);
-      setView("dashboard");
-    }, 4000);
+    setView("dashboard");
   };
 
   const handleLogout = () => {
@@ -142,18 +191,26 @@ function App() {
     setJobDescription("");
     setResumeUploaded(false);
     setJobUploaded(false);
+    setResumeExtractionData(null);
     setHistory([]);
   };
 
   // History action handlers
   const handleSelectAnalysis = (analysis) => {
     setResult(analysis);
-    setResumeText(analysis.resumeText);
-    setJobDescription(analysis.jobDescription || "");
+    setResumeText(analysis.resumeText || "");
+    const rawJd = analysis.jobDescription;
+    const jdText = typeof rawJd === "string" ? rawJd : (rawJd?.text || "");
+    setJobDescription(jdText);
     setResumeUploaded(true);
-    setJobUploaded(!!analysis.jobDescription);
-    setResumeFileName("");
+    setJobUploaded(Boolean(jdText.trim()));
+    setResumeFileName(analysis.title ? analysis.title.replace(" Audit", "") + ".pdf" : "");
     setJobFileName("");
+    setResumeExtractionData({
+      detectedSections: analysis.detectedSections || [],
+      skills: analysis.skills || analysis.foundSkills || [],
+      wordCount: analysis.wordCount || 0
+    });
     setTab("audit"); // Automatically switch back to audit view to preview analysis
   };
 
@@ -168,6 +225,7 @@ function App() {
         setJobDescription("");
         setResumeUploaded(false);
         setJobUploaded(false);
+        setResumeExtractionData(null);
       }
     } catch (error) {
       console.error("Failed to delete analysis:", error);
@@ -210,6 +268,11 @@ function App() {
 
       setResumeText(response.data.resumeText);
       setResumeUploaded(true);
+      setResumeExtractionData({
+        detectedSections: response.data.detectedSections || [],
+        skills: response.data.skills || [],
+        wordCount: response.data.wordCount || 0
+      });
 
       // Auto-save: sync history if user is logged in
       if (user) {
@@ -242,9 +305,10 @@ function App() {
         formData
       );
 
-      const extractedJobText = response.data.jobDescription || response.data;
+      const rawJd = response.data?.jobDescription || response.data?.text || response.data;
+      const extractedJobText = typeof rawJd === "string" ? rawJd : (rawJd?.text || (typeof rawJd === "object" ? JSON.stringify(rawJd) : String(rawJd || "")));
       setJobDescription(extractedJobText);
-      setJobUploaded(true);
+      setJobUploaded(Boolean(extractedJobText.trim()));
     } catch (error) {
       console.error(error);
       alert("Job Description upload failed");
@@ -273,12 +337,14 @@ function App() {
       return;
     }
 
-    if (!jobDescription) {
+    const safeJdText = typeof jobDescription === "string" ? jobDescription : (jobDescription?.text || "");
+    if (!safeJdText.trim()) {
       alert("Upload Job Description First");
       return;
     }
 
     setAnalyzing(true);
+    setAnalysisError(null);
 
     const steps = [
       "Extracting Resume text...",
@@ -302,7 +368,7 @@ function App() {
         {
           resumeText,
           resumeFileName,
-          jobDescription
+          jobDescription: safeJdText
         }
       );
 
@@ -313,8 +379,9 @@ function App() {
         fetchHistory();
       }
     } catch (error) {
-      console.error(error);
-      alert("Analysis Failed");
+      console.error("Analysis Error:", error);
+      const serverMsg = error.response?.data?.message || (typeof error.response?.data === 'string' ? error.response.data : error.message);
+      setAnalysisError(serverMsg || "Analysis Failed. Please check backend connection and try again.");
     } finally {
       clearInterval(stepInterval);
       setAnalyzing(false);
@@ -368,27 +435,69 @@ function App() {
     }
   };
 
+  const handleRebuildResume = async (options = {}) => {
+    if (!result || !result.resumeText) {
+      alert("Please upload and analyze a resume first before generating an improved version.");
+      return;
+    }
+
+    setRebuilding(true);
+    try {
+      const response = await axios.post("/api/resume/rebuild", {
+        resumeText: result.resumeText,
+        jobDescription: result.jobDescription || jobDescription || "",
+        feedback: result.feedback || "",
+        originalAtsScore: result.atsScore || 0,
+        templatePreference: options.templatePreference || "preserve",
+        customRefinementPrompt: options.customRefinementPrompt || ""
+      });
+
+      setRebuildData(response.data);
+      setShowRebuildStudio(true);
+    } catch (error) {
+      console.error("Resume rebuild failed:", error);
+      alert("Failed to generate improved resume. Please check connection and try again.");
+    } finally {
+      setRebuilding(false);
+    }
+  };
+
   return (
     <div className="app-root">
       {/* Universal Navigation Header */}
       <nav className="app-nav">
         <div className="nav-content">
-          <div className="nav-brand" onClick={() => user ? setView("dashboard") : setView("login")}>
+          <div className="nav-brand" onClick={() => setView("landing")} style={{ cursor: "pointer" }} title="View Landing Page">
             🚀 AI Resume Analyzer & ATS Optimizer
           </div>
-          <div className="nav-menu">
+          <div className="nav-menu" style={{ display: "flex", alignItems: "center", gap: "12px" }}>
+            <button
+              onClick={() => setView(view === "landing" ? "dashboard" : "landing")}
+              className="auth-link-btn"
+              style={{ fontWeight: "600", color: view === "landing" ? "#38BDF8" : undefined }}
+            >
+              {view === "landing" ? "📊 Workspace" : "🏠 Landing"}
+            </button>
+
+            <button
+              onClick={() => setShowModeModal(true)}
+              className="mode-pill-btn"
+              title="Click to choose Candidate or Recruiter Workspace (Screen 4)"
+            >
+              <span className="mode-pill-icon">{mode === "candidate" ? "👤" : "💼"}</span>
+              <span className="mode-pill-label">{mode === "candidate" ? "Candidate Mode" : "Recruiter Mode"}</span>
+              <span className="mode-pill-avatar">
+                {user?.username ? user.username.slice(0, 2).toUpperCase() : "AP"}
+              </span>
+            </button>
+
+            <ThemeToggle theme={theme} toggleTheme={toggleTheme} />
+
             {user ? (
               <>
-                <span className="nav-user-greeting" style={{ marginRight: "16px" }}>
+                <span className="nav-user-greeting">
                   Welcome, <span className="nav-user-name">{user.username}</span>
                 </span>
-                <button
-                  onClick={() => setMode(prev => prev === "candidate" ? "recruiter" : "candidate")}
-                  className="action-toggle-btn"
-                  style={{ marginRight: "16px", background: "rgba(59, 130, 246, 0.15)", color: "#3B82F6", border: "1px solid rgba(59, 130, 246, 0.3)", padding: "6px 12px", borderRadius: "6px", cursor: "pointer", fontSize: "12px" }}
-                >
-                  {mode === "candidate" ? "💼 Recruiter Mode" : "👤 Candidate Mode"}
-                </button>
                 <button onClick={handleLogout} className="logout-btn">
                   Logout
                 </button>
@@ -398,7 +507,7 @@ function App() {
                 <button
                   onClick={() => setView("login")}
                   className="auth-link-btn"
-                  style={{ marginRight: "16px", textDecoration: view === "login" ? "underline" : "none" }}
+                  style={{ textDecoration: view === "login" ? "underline" : "none" }}
                 >
                   Sign In
                 </button>
@@ -414,6 +523,57 @@ function App() {
           </div>
         </div>
       </nav>
+
+      {/* Reference Screen 4: Mode Selection 3D Modal */}
+      <ModeSelectionModal
+        isOpen={showModeModal}
+        currentMode={mode}
+        onSelectMode={(selectedMode) => {
+          if (selectedMode !== mode) {
+            setModeTransition(selectedMode === "recruiter" ? "to-recruiter" : "to-candidate");
+            setTimeout(() => setMode(selectedMode), 380);
+          }
+        }}
+        onClose={() => setShowModeModal(false)}
+      />
+
+      {/* 3D Candidate ↔ Recruiter Mode Transition Overlay */}
+      {modeTransition && (
+        <ModeTransitionScene
+          targetMode={modeTransition === "to-recruiter" ? "recruiter" : "candidate"}
+          onComplete={() => setModeTransition(null)}
+        />
+      )}
+
+      {/* Analysis Meaningful Animation Modal */}
+      <AnalysisProgressModal
+        active={analyzing}
+        resumeName={resumeFileName || "Uploaded Resume"}
+        jdName={jobFileName || "Target Job Description"}
+      />
+
+      {/* Rebuild & Verification Animation Modal */}
+      <GenerationProgressModal active={rebuilding} />
+
+      {/* AI Feedback Deep Pipeline Modal */}
+      <AIIntelligencePipeline
+        active={loadingFeedback}
+        mode="feedback"
+        resumeName={resumeFileName || "Uploaded Resume"}
+        title="Executive AI Recruiter Analysis"
+        subtitle="Scanning career accomplishments, detecting weaknesses, and formulating executive evaluation..."
+      />
+
+      {/* Generated Resume Studio Screen */}
+      {showRebuildStudio && rebuildData && (
+        <GeneratedResumeStudio
+          rebuildData={rebuildData}
+          onClose={() => setShowRebuildStudio(false)}
+          onRegenerate={handleRebuildResume}
+          isRegenerating={rebuilding}
+          candidateName={user?.username || resumeFileName || "Candidate"}
+        />
+      )}
 
       {/* 3D Login Transition Overlay */}
       {show3DTransition && (
@@ -435,44 +595,151 @@ function App() {
         </div>
       )}
 
+      {/* Reference Screen 1: Dedicated Landing Page */}
+      {view === "landing" && (
+        <LandingPage
+          onGetStarted={() => setView("dashboard")}
+          onSignIn={() => setView("login")}
+          onRegister={() => setView("register")}
+          theme={theme}
+          toggleTheme={toggleTheme}
+        />
+      )}
+
       {/* Route protection & View switcher */}
       {view === "login" && !show3DTransition && (
-        <AuthLayout>
+        <AuthLayout onContinueAsGuest={handleContinueAsGuest}>
           <Login
             onLoginSuccess={handleLoginSuccess}
             onSwitchToRegister={() => setView("register")}
+            onContinueAsGuest={handleContinueAsGuest}
           />
         </AuthLayout>
       )}
 
       {view === "register" && !show3DTransition && (
-        <AuthLayout>
+        <AuthLayout onContinueAsGuest={handleContinueAsGuest}>
           <Register
             onRegisterSuccess={handleRegisterSuccess}
             onSwitchToLogin={() => setView("login")}
+            onContinueAsGuest={handleContinueAsGuest}
           />
         </AuthLayout>
       )}
 
       {view === "dashboard" && mode === "candidate" && (
         <div className="container">
-          <header className="app-header">
-            <h1>🚀 AI Resume Analyzer</h1>
-            <p className="app-subtitle">Optimize your professional positioning against automated corporate filters</p>
+          <header className="app-header app-hero-with-scene">
+            <div className="hero-text-block">
+              <div className="hero-eyebrow-tag">
+                <span className="hero-eyebrow-dot" />
+                <span>AI-Powered Career Intelligence</span>
+              </div>
+              <h1>Welcome back{user?.username ? `, ${user.username}` : ", Aryaman"}!</h1>
+              <p className="app-subtitle">Let's optimize your resume and unlock new opportunities.</p>
+            </div>
+            <HeroIntelligenceScene />
           </header>
 
           <div className="dashboard-layout fade-in-component">
-            {/* Sidebar Column: Saved Reports */}
+            {/* Sidebar Column: Saved Reports & Navigation */}
             <SavedAnalysisHistory
               history={history}
               loading={historyLoading}
               onSelectAnalysis={handleSelectAnalysis}
               onDeleteAnalysis={handleDeleteAnalysis}
               currentAnalysisId={result?.id}
+              isGuest={!user}
+              onPromptLogin={() => setView("login")}
+              activeTab={tab}
+              onSelectTab={(selectedTab) => setTab(selectedTab)}
+              onTriggerFeedback={() => {
+                if (result) generateFeedback();
+                else setTab("audit");
+              }}
+              onTriggerRebuild={() => {
+                if (result) handleRebuildResume();
+                else setTab("audit");
+              }}
             />
 
             {/* Main Column: Analyzer Interface & Navigation Tabs */}
             <div className="dashboard-main">
+              {/* 4 Interactive Feature Launch Cards (Per Reference Screen 5) */}
+              <div className="candidate-quick-launch-grid">
+                <div
+                  className={`candidate-launch-card ${tab === "audit" ? "active-launch-card" : ""}`}
+                  onClick={() => setTab("audit")}
+                  role="button"
+                  tabIndex={0}
+                >
+                  <div className="launch-card-content">
+                    <span className="launch-card-title">Single Resume Audit</span>
+                    <span className="launch-card-desc">Analyze your resume against a job description.</span>
+                  </div>
+                  <div className="launch-card-preview-doc mini-doc-single">
+                    <div className="preview-doc-beam" />
+                    <div className="preview-doc-line" />
+                    <div className="preview-doc-line short" />
+                  </div>
+                </div>
+
+                <div
+                  className={`candidate-launch-card ${tab === "compare-resumes" ? "active-launch-card" : ""}`}
+                  onClick={() => setTab("compare-resumes")}
+                  role="button"
+                  tabIndex={0}
+                >
+                  <div className="launch-card-content">
+                    <span className="launch-card-title">Resume vs Resume</span>
+                    <span className="launch-card-desc">Compare two resumes side by side.</span>
+                  </div>
+                  <div className="launch-card-preview-doc mini-doc-dual">
+                    <div className="preview-doc-sheet sheet-left" />
+                    <div className="preview-doc-sheet sheet-right" />
+                  </div>
+                </div>
+
+                <div
+                  className={`candidate-launch-card ${tab === "compare-jds" ? "active-launch-card" : ""}`}
+                  onClick={() => setTab("compare-jds")}
+                  role="button"
+                  tabIndex={0}
+                >
+                  <div className="launch-card-content">
+                    <span className="launch-card-title">Resume vs Multiple JDs</span>
+                    <span className="launch-card-desc">Match your resume with multiple job descriptions.</span>
+                  </div>
+                  <div className="launch-card-preview-doc mini-doc-network">
+                    <div className="preview-doc-center" />
+                    <div className="preview-sat sat-1" />
+                    <div className="preview-sat sat-2" />
+                  </div>
+                </div>
+
+                <div
+                  className="candidate-launch-card rebuilder-launch-card"
+                  onClick={() => {
+                    if (result) {
+                      handleRebuildResume();
+                    } else {
+                      setTab("audit");
+                    }
+                  }}
+                  role="button"
+                  tabIndex={0}
+                >
+                  <div className="launch-card-content">
+                    <span className="launch-card-title">AI Resume Rebuilder</span>
+                    <span className="launch-card-desc">Generate an improved, ATS-optimized resume.</span>
+                  </div>
+                  <div className="launch-card-preview-doc mini-doc-rebuilder">
+                    <div className="preview-doc-assembled" />
+                    <div className="preview-rebuilder-sparkle">★</div>
+                  </div>
+                </div>
+              </div>
+
               <div className="dashboard-tabs-bar">
                 <button
                   onClick={() => setTab("audit")}
@@ -500,7 +767,15 @@ function App() {
                 </button>
               </div>
 
-              <div className="content-container" style={{ display: tab === "audit" ? "block" : "none", marginTop: "24px" }}>
+              <div className="content-container tab-workspace-view" style={{ display: tab === "audit" ? "block" : "none", marginTop: "24px" }}>
+                {/* 3D Visual Workspace for Single Resume Audit */}
+                <SingleResumeVisualWorkspace
+                  resumeFileName={resumeFileName}
+                  jobFileName={jobFileName}
+                  hasJobDescription={Boolean((typeof jobDescription === "string" ? jobDescription : (jobDescription?.text || "")).trim())}
+                  isAnalyzing={analyzing}
+                />
+
                 <div className="upload-grid">
                   <ResumeUpload
                     resumeUploaded={resumeUploaded}
@@ -508,6 +783,7 @@ function App() {
                     resumeFileName={resumeFileName}
                     resumeText={resumeText}
                     result={result}
+                    resumeExtractionData={resumeExtractionData}
                     resumeInputRef={resumeInputRef}
                     uploadResume={uploadResume}
                     onRemoveResume={handleRemoveResume}
@@ -542,6 +818,7 @@ function App() {
                         setJobUploaded(false);
                         setResumeFileName("");
                         setJobFileName("");
+                        setAnalysisError(null);
                       }}
                       className="action-toggle-btn"
                       style={{ background: "rgba(239, 68, 68, 0.15)", color: "#ef4444", border: "1px solid rgba(239, 68, 68, 0.3)" }}
@@ -551,25 +828,44 @@ function App() {
                   )}
                 </div>
 
+                {analysisError && (
+                  <div style={{ marginTop: "16px", padding: "16px 20px", background: "rgba(239, 68, 68, 0.12)", border: "1px solid rgba(239, 68, 68, 0.3)", borderRadius: "12px", color: "#F87171", display: "flex", alignItems: "center", justifyContent: "space-between", gap: "12px" }}>
+                    <div>
+                      <strong style={{ fontSize: "14px" }}>Analysis Failed:</strong>
+                      <span style={{ fontSize: "13px", color: "#CBD5E1", marginLeft: "8px" }}>{analysisError}</span>
+                    </div>
+                    <button
+                      onClick={analyzeResume}
+                      style={{ padding: "8px 16px", borderRadius: "8px", background: "#EF4444", color: "#FFF", border: "none", cursor: "pointer", fontSize: "13px", fontWeight: "600", whiteSpace: "nowrap" }}
+                    >
+                      Try Again
+                    </button>
+                  </div>
+                )}
+
                 {result && (
                   <div className="content-container" style={{ marginTop: '24px' }}>
-                    <CandidateIntelligenceDashboard
-                      result={result}
-                      history={history}
-                      onGenerateFeedback={generateFeedback}
-                      loadingFeedback={loadingFeedback}
-                    />
+                    <ErrorBoundary onReset={() => setAnalysisError(null)}>
+                      <CandidateIntelligenceDashboard
+                        result={result}
+                        history={history}
+                        onGenerateFeedback={generateFeedback}
+                        loadingFeedback={loadingFeedback}
+                        onRebuildResume={handleRebuildResume}
+                        isRebuilding={rebuilding}
+                      />
+                    </ErrorBoundary>
                   </div>
                 )}
               </div>
 
-              <div style={{ display: tab === "compare-resumes" ? "block" : "none" }}>
+              <div className="tab-workspace-view" style={{ display: tab === "compare-resumes" ? "block" : "none" }}>
                 <ResumeVsResume />
               </div>
-              <div style={{ display: tab === "compare-jds" ? "block" : "none" }}>
+              <div className="tab-workspace-view" style={{ display: tab === "compare-jds" ? "block" : "none" }}>
                 <ResumeVsJds />
               </div>
-              <div style={{ display: tab === "leaderboard" ? "block" : "none" }}>
+              <div className="tab-workspace-view" style={{ display: tab === "leaderboard" ? "block" : "none" }}>
                 <MultipleResumesVsJd />
               </div>
             </div>
@@ -580,13 +876,13 @@ function App() {
       {view === "dashboard" && mode === "recruiter" && (
         <div className="container">
           <header className="app-header">
-            <h1>💼 Recruiter Intelligence Portal</h1>
-            <p className="app-subtitle">Enterprise talent acquisition metrics and semantic pipeline analysis</p>
+            <h1>💼 Recruiter Intelligence Workspace</h1>
+            <p className="app-subtitle">Requisition-driven talent acquisition, semantic candidate matching, and automated pool ranking</p>
           </header>
 
           <div className="dashboard-layout fade-in-component">
             {/* Sidebar Column: Recruiter Navigation */}
-            <div className="dashboard-sidebar card" style={{ flex: "0 0 260px" }}>
+            <div className="dashboard-sidebar card">
               <h3 style={{ marginBottom: "12px", borderBottom: "1px solid #2D3748", paddingBottom: "8px" }}>Navigation</h3>
               <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
                 <button
